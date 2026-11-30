@@ -22,10 +22,11 @@ function dayLabel(t: { holiday?: string, type: string, isWorkday: boolean }) {
 // Hide free days without bookings (weekend); holidays, absences and location days stay visible
 const visibleDays = computed(() => days.value.filter(t => t.actual || t.target || dayLabel(t) || t.location))
 
+const todayDate = today()
+
 function hasLabel(t: { actual: number, target: number, date: string, location?: string | null, note?: string | null, holiday?: string, type: string, isWorkday: boolean }) {
   return !!(dayLabel(t) || t.location || (!t.actual && t.target && t.date < todayDate) || t.note)
 }
-const todayDate = today()
 
 const { data: accountList } = useAccounts()
 

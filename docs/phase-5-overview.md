@@ -14,7 +14,7 @@ Booked time grouped by account → task → days, and the history of the hours b
   - Time booked directly onto the account is its own row **"ohne Aufgabe"** (without task).
   - Day rows show the block notes of the day and link to the day (the "Heute" page); "öffnen" leads to the task detail page.
 - **Month closing** (fourth mode, `?mode=month-closing&date=<date>`, browse by month) – for transferring into the company tool, day by day:
-  - Day row: date (link to the day), **start – end**, **break**, holiday/day type, day note, **actual / target**. Past workdays with a target but without a booking are marked "keine Buchung"; future days are dimmed.
+  - Day row: date (link to the day), **start – end**, **break**, holiday/day type, day note, **actual / target**. Past workdays with a target but without a booking are marked "keine Buchung"; future days are dimmed. When the section is narrow, the labels (holiday/day type, work location, "keine Buchung", day note) move to their own line below **start – end**.
   - Below that, one row per **account** with the total and the **keys** of the booked tasks (without a key: title; blocks without a task: block note).
   - At the top the month total (actual / target, ±, breaks), at the bottom the **month total per account**.
   - Weekends without bookings are hidden, holidays and absences stay visible.
