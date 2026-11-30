@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: "Von"/"Bis" in the block dialog, the template dialog and "Einstellungen" showed plain minute numbers instead of a time field, because `TimeInput` resolved to the shadcn `Input` through Nuxt's auto-import. The three consumers now import `TimeInput` explicitly.
 - Days can be marked as Homeoffice or Büro for payroll: buttons in the calendar action bar, an "Arbeitsort" select on "Heute", a marker in the calendar and a badge with month totals in the month closing. Adds a migration (`day.location`).
 - Small fixes: Enter in the `[[` picker inserts the first listed result, a new note from a stale `?account=` link no longer fails, `/?dayClosing=1` opens the day closing on a fresh load, pinning no longer changes the note's "Gespeichert" time, the vacation card never shows "−0" and no longer drops identical handed-on rows, account drag and drop on `/accounts` drops in gaps and never leaves a hidden row, and the grip, tag filter and long tag and account names are more accessible.
 - Internal clean-up without visible change: remaining German-era identifiers and keys renamed, duplicated normalizers, note kind lookups and the vacation hand-on rule merged into one definition each, and a vacation test that did not check the allocation order fixed.

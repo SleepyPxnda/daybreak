@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BlockKind, BlockStatus } from '#shared/utils/blocks'
 import type { TimelineBlock } from '~/utils/timeline'
+import TimeInput from '~/components/TimeInput.vue'
 
 export interface BlockDraft {
   date: string

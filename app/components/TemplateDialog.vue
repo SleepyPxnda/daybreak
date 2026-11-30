@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import TimeInput from '~/components/TimeInput.vue'
+
 export interface TemplateForm {
   id?: number
   name: string | null
