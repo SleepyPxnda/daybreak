@@ -21,7 +21,12 @@ function dayLabel(t: { holiday?: string, type: string, isWorkday: boolean }) {
 
 // Hide free days without bookings (weekend); holidays, absences and location days stay visible
 const visibleDays = computed(() => days.value.filter(t => t.actual || t.target || dayLabel(t) || t.location))
+
 const todayDate = today()
+
+function hasLabel(t: { actual: number, target: number, date: string, location?: string | null, note?: string | null, holiday?: string, type: string, isWorkday: boolean }) {
+  return !!(dayLabel(t) || t.location || (!t.actual && t.target && t.date < todayDate) || t.note)
+}
 
 const { data: accountList } = useAccounts()
 
@@ -108,7 +113,7 @@ const duration = (min: number) => (decimal.value ? formatDecimal(min) : formatDu
     </div>
   </div>
 
-  <section class="min-w-0 overflow-hidden rounded-xl border bg-background text-sm">
+  <section class="@container min-w-0 overflow-hidden rounded-xl border bg-background text-sm">
     <div class="grid min-h-9 grid-cols-[9rem_7.5rem_5rem_minmax(0,1fr)_7rem] items-center gap-3 border-b bg-card px-4 text-xs text-muted-foreground">
       <span>Tag</span><span>Start – Ende</span><span class="text-right">Pause</span><span /><span class="text-right">Ist / Soll</span>
     </div>
@@ -119,19 +124,22 @@ const duration = (min: number) => (decimal.value ? formatDecimal(min) : formatDu
       class="grid min-h-11 content-center gap-1 border-b px-4 py-2.5 last:border-b-0 hover:bg-raised"
       :class="{ 'opacity-60': t.date > todayDate }"
     >
-      <div class="grid grid-cols-[9rem_7.5rem_5rem_minmax(0,1fr)_7rem] items-baseline gap-3">
+      <div class="grid grid-cols-[9rem_7.5rem_5rem_minmax(0,1fr)_7rem] items-baseline gap-x-3 gap-y-1">
         <NuxtLink :to="t.date === todayDate ? '/' : `/?date=${t.date}`" class="font-medium hover:text-primary">
           {{ format(toDate(t.date), 'EEE d.M.', { locale: de }) }}
         </NuxtLink>
         <span class="font-mono tabular-nums">{{ time(t.start) }} – {{ time(t.end) }}</span>
         <span class="text-right font-mono tabular-nums">{{ t.start == null ? '–' : duration(t.isBreak) }}</span>
-        <span class="flex min-w-0 flex-wrap items-baseline gap-2">
+        <span
+          v-if="hasLabel(t)"
+          class="col-span-4 col-start-2 row-start-2 flex min-w-0 flex-wrap items-baseline gap-2 @min-[44.5rem]:col-span-1 @min-[44.5rem]:col-start-4 @min-[44.5rem]:row-start-1"
+        >
           <Badge v-if="dayLabel(t)" variant="secondary">{{ dayLabel(t) }}</Badge>
           <Badge v-if="t.location" variant="outline">{{ workLocationLabels[t.location] }}</Badge>
           <span v-if="!t.actual && t.target && t.date < todayDate" class="text-xs text-negative">keine Buchung</span>
           <span v-if="t.note" class="truncate text-xs text-muted-foreground">{{ t.note }}</span>
         </span>
-        <span class="text-right font-mono tabular-nums">
+        <span class="col-start-5 row-start-1 text-right font-mono tabular-nums">
           {{ duration(t.actual) }}<span class="text-muted-foreground"> / {{ duration(t.target) }}</span>
         </span>
       </div>
