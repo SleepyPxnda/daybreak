@@ -107,6 +107,7 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
         :holiday="info.holiday"
         :is-workday="info.isWorkday"
         :note="info.note"
+        :location="info.location"
       />
     </div>
 

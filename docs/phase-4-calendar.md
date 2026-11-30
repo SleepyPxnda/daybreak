@@ -15,6 +15,12 @@ Year calendar with absences, vacation account with variable entitlement entries,
 - Set like day types: select a range → **Blocker**. If all workdays of the selection are already blocked, the button reads **Blocker entfernen** (remove blocker). "Zurücksetzen" also removes the blocker.
 - If a selection contains blocker days, the action bar warns ("2 Blocker-Tage – hier besser kein Urlaub"). Vacation can still be set – the day is then green **and** hatched, the conflict stays visible.
 
+### Work location (addendum)
+- Marks a day as **Homeoffice** or **Büro**, for payroll. A small dot in the bottom-left corner of the cell (lavender for Homeoffice, sage for Büro) marks the day; the tooltip adds the label and the legend lists both.
+- **In the calendar:** select a range → **Homeoffice** or **Büro** sets that location on every regular workday or ½ Urlaub day in the selection; weekends, holidays and days with Urlaub, Krank or Gleittag stay unchanged. Both buttons are disabled when the selection has no eligible day. **Ort entfernen** appears once a day in the selection has a location and clears it; "Zurücksetzen" also clears it.
+- **On "Heute":** the day popover has an "Arbeitsort" select ("Nicht angegeben", "Homeoffice", "Büro") that works on any day, including weekends and holidays. It is disabled while Urlaub, Krank or Gleittag is selected. After "Übernehmen" the trigger reads e.g. "Arbeitstag · Homeoffice · Soll 8:00".
+- Setting Urlaub, Krank or Gleittag clears the location (calendar range and "Heute" alike); ½ Urlaub and Arbeitstag keep it.
+
 ### Vacation entitlement (settings)
 - Any number of **entries** per year: kind (base, extra, carryover), label, days (half days possible, negative for deductions). Changes are saved when leaving a field.
 - **Validity window:** each entry has optional "Gültig ab" / "Gültig bis" dates (saved on leaving the field; an incomplete date saves nothing). An entry with at least one bound is a **limited entry**; an empty bound means 1 Jan / 31 Dec of the entry's year. A window must lie between 1 Jan of the entry's year and 31 Dec of the following year, "ab" must not be after "bis", and limited entries need positive days (400 with a German message otherwise).
@@ -53,6 +59,7 @@ Pure functions in `shared/utils/vacation.ts` (tests: `tests/vacation.test.ts`).
 - **Adopt carryover** replaces an existing carryover entry of the year (rounded to half days).
 - **Set a range:** absences are stored only on regular workdays (weekends/holidays stay clean). "Zurücksetzen" deletes entries without a target override/note and sets the others to workday – override and note are kept.
 - **Blocker** (an addition to the plan) is its own flag `day.blocker`, **not a day type**: it changes neither the target nor the vacation count and can be combined with vacation/sick/flex day so that conflicts stay visible instead of silently overwriting the blocker. Stored only on regular workdays. A day with a blocker counts as a deviation and is not deleted – not even when the day type is set back to work on "Heute"; removing is possible only in the calendar. Hatched red via the utility `blocker-hatched` (token `--destructive`).
+- **Work location** (F-002) is its own nullable column `day.location` (`home` | `office`), independent of the day type like the blocker; `allowsWorkLocation(type)` (`shared/utils/workLocation.ts`) is true only for `work` and `half_vacation`. A full-day absence (Urlaub, Krank, Gleittag) clears it, both by calendar range and on "Heute"; it counts as a stored deviation like the blocker. The month closing counts it with `countWorkLocations`.
 - **Confirmation** (addendum) is a flag `day.confirmed` on the vacation days. A vacation counts as confirmed if **all** its (half) vacation days are confirmed – if a day is added later, the button reappears. If the day type of a day changes (calendar or "Heute"), its confirmation is discarded; setting the same type again keeps it. During the vacation there is no button. In the calendar, unconfirmed (half) vacation days have a dashed outline with a light fill (tooltip "unbestätigt"), confirmed ones are solid as before; confirming is possible only on "Heute".
 - **Not implemented (optional in the plan):** a template for recurring extra entries (semester days) – entries are maintained manually per year.
 - **Refactoring:** the timeline actions (create, change, menu, drop of tasks/reminders, dialog state) now live in the composable `useBlockEditing` and are shared by Heute and Woche; the current minute in `useCurrentMinute`.
@@ -68,10 +75,12 @@ Tables `vacation_entitlement` (`year`, `kind`, `label`, `days`, `validFrom`, `va
 | `POST /api/vacation/carry-over` | `{ year }` → carryover entry from the previous year |
 | `GET /api/vacation/next` | next/running vacation (including `confirmed`), `notify` (within the lead time), `vacationNoticeText` |
 | `POST /api/vacation/confirm` | `{ from, to }` – mark all vacation days in the range as confirmed (migration `0003_tag_bestaetigt`) |
-| `PUT /api/days/range` | `{ from, to, type }` – day type for a range (max. 1 year) – or `{ from, to, blocker: true \| false }` |
-| `GET /api/days?from&to` | now additionally returns `targetOverride`, `blocker` and `confirmed` |
+| `PUT /api/days/range` | `{ from, to, type }` – day type for a range (max. 1 year) – or `{ from, to, blocker: true \| false }` – or `{ from, to, location: 'home' \| 'office' \| null }` |
+| `GET /api/days?from&to` | now additionally returns `targetOverride`, `blocker`, `confirmed` and `location` |
+| `PUT /api/days/:date` | now additionally accepts and returns `location` (`'home'` \| `'office'` \| `null`) |
 
 Migration `0002_tag_blocker`: column `day.blocker` (boolean, default `false`; the table was called `tag` then).
+Migration `0009`: column `day.location` (text, nullable).
 
 ## Open / known limits
 

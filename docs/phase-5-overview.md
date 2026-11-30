@@ -18,6 +18,7 @@ Booked time grouped by account → task → days, and the history of the hours b
   - Below that, one row per **account** with the total and the **keys** of the booked tasks (without a key: title; blocks without a task: block note).
   - At the top the month total (actual / target, ±, breaks), at the bottom the **month total per account**.
   - Weekends without bookings are hidden, holidays and absences stay visible.
+  - A **work location** badge ("Homeoffice" / "Büro") shows next to the day type badge on every day with one; a day with only a location (no booking, holiday or absence) stays visible too. The "Pausen" line adds "Homeoffice <n> · Büro <n>", the number of days with each location in the shown range.
   - Switch **h:mm / Dezimal**: all durations (break, actual/target, accounts, totals, balance) optionally in decimal hours (1:15 → 1,25, 2:30 → 2,5); start/end stay times. The choice is kept via the cookie `daybreak-month-closing-decimal`.
 - On the right the **hours balance:** a line with the balance at the end of the month (hours), a tooltip with the state and the monthly delta; below that the months in descending order with delta and state. The running month is marked "laufend" (state up to yesterday).
 
@@ -37,12 +38,12 @@ Pure functions in `shared/utils/overview.ts` and `shared/utils/balance.ts` (test
 
 ## Data model & API
 
-No schema change.
+No schema change beyond `day.location` (F-002, documented in [phase-4-calendar.md](phase-4-calendar.md)).
 
 | Route | Purpose |
 |---|---|
 | `GET /api/overview?from&to` | `{ total, target, accounts: [{ accountId, name, color, minutes, share, tasks: [{ taskId \| null, key, title, minutes, share, days: [{ date, minutes, share, notes }] }] }] }` – range max. 1 year |
-| `GET /api/overview/month-closing?from&to` | per day `{ date, target, start, end, actual, isBreak, type, holiday, isWorkday, note, accounts: [{ accountId, name, color, minutes, labels }] }` |
+| `GET /api/overview/month-closing?from&to` | per day `{ date, target, start, end, actual, isBreak, type, holiday, isWorkday, note, location, accounts: [{ accountId, name, color, minutes, labels }] }` |
 | `GET /api/balance/history` | `[{ month: 'YYYY-MM', delta, state, ongoing }]` since the start date of the hours balance |
 
 ## Open / known limits

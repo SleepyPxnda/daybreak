@@ -4,6 +4,8 @@ import { de } from 'date-fns/locale'
 import { useEventListener } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, X } from '@lucide/vue'
 import type { DayType } from '#shared/utils/target'
+import type { WorkLocation } from '#shared/utils/workLocation'
+import { allowsWorkLocation, workLocationLabels } from '#shared/utils/workLocation'
 import MiniMonth from '~/components/calendar/MiniMonth.vue'
 import VacationCard from '~/components/widgets/VacationCard.vue'
 
@@ -69,6 +71,16 @@ const workdaysInSelection = computed(() => workdaysSelection.value.length)
 // Blocker: hint not to take vacation here - separate switch, independent of the day type
 const blockerInSelection = computed(() => workdaysSelection.value.filter(d => infos.value.get(d)?.blocker).length)
 const allBlocked = computed(() => workdaysInSelection.value > 0 && blockerInSelection.value === workdaysInSelection.value)
+// Location: only combines with Arbeitstag or ½ Urlaub
+const locationEligible = computed(() => workdaysSelection.value.filter(d => allowsWorkLocation(infos.value.get(d)?.type ?? 'work')))
+const hasLocationInSelection = computed(() => locationEligible.value.some(d => infos.value.get(d)?.location))
+
+async function setLocation(location: WorkLocation | null) {
+  const currentSelection = selection.value
+  if (!currentSelection) return
+  const ok = await runAction(() => api('/api/days/range', { method: 'PUT', body: { ...currentSelection, location } }), DAY_KEYS)
+  if (ok) selection.value = null
+}
 
 async function setBlocker() {
   const currentSelection = selection.value
@@ -118,6 +130,8 @@ async function set(type: DayType) {
           <span class="flex items-center gap-1.5"><span class="size-3 rounded-sm ring-1 ring-muted-foreground ring-inset" /> Feiertag</span>
           <span class="flex items-center gap-1.5"><span class="blocker-hatched size-3 rounded-sm" /> Blocker</span>
           <span class="flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-primary" /> Soll abweichend</span>
+          <span class="flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-account-lavender" /> {{ workLocationLabels.home }}</span>
+          <span class="flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-account-sage" /> {{ workLocationLabels.office }}</span>
         </div>
       </div>
 
@@ -140,6 +154,15 @@ async function set(type: DayType) {
           >
             {{ t.label }}
           </Button>
+          <Button size="sm" variant="outline" :disabled="!locationEligible.length" @click="setLocation('home')">
+            {{ workLocationLabels.home }}
+          </Button>
+          <Button size="sm" variant="outline" :disabled="!locationEligible.length" @click="setLocation('office')">
+            {{ workLocationLabels.office }}
+          </Button>
+          <Button v-if="hasLocationInSelection" size="sm" variant="ghost" @click="setLocation(null)">
+            Ort entfernen
+          </Button>
           <Button size="sm" variant="outline" :disabled="!workdaysInSelection" @click="setBlocker">
             <span class="blocker-hatched size-3 rounded-sm" />
             {{ allBlocked ? 'Blocker entfernen' : 'Blocker' }}
@@ -151,7 +174,7 @@ async function set(type: DayType) {
             <X />
           </Button>
         </template>
-        <span v-else class="text-muted-foreground">Tag anklicken oder über mehrere Tage ziehen, um Urlaub, Krank, Gleittag oder einen Blocker zu setzen.</span>
+        <span v-else class="text-muted-foreground">Tag anklicken oder über mehrere Tage ziehen, um Urlaub, Krank, Gleittag, einen Blocker oder Homeoffice/Büro zu setzen.</span>
       </div>
 
       <div class="grid grid-cols-2 gap-x-7 gap-y-6 md:grid-cols-3 2xl:grid-cols-4">

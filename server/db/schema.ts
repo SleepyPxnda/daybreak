@@ -77,6 +77,8 @@ export const day = sqliteTable('day', {
   note: text('note'),
   /** Calendar blocker: hint not to take vacation here - independent of the day type, does not change the target */
   blocker: integer('blocker', { mode: 'boolean' }).notNull().default(false),
+  /** Work location for payroll (home office / office) - independent of the day type, does not change the target */
+  location: text('location', { enum: ['home', 'office'] }),
   /** Vacation confirmed (handover done) - reset as soon as the day type changes */
   confirmed: integer('confirmed', { mode: 'boolean' }).notNull().default(false),
 })
