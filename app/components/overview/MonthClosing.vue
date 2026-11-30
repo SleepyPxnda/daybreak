@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
+import { countWorkLocations, workLocationLabels } from '#shared/utils/workLocation'
 
 // Month closing: day by day start, end, break, actual/target and booked time per account with keys
 const props = defineProps<{ from: string, to: string }>()
@@ -18,13 +19,15 @@ function dayLabel(t: { holiday?: string, type: string, isWorkday: boolean }) {
   return undefined
 }
 
-// Hide free days without bookings (weekend); holidays and absences stay visible
-const visibleDays = computed(() => days.value.filter(t => t.actual || t.target || dayLabel(t)))
+// Hide free days without bookings (weekend); holidays, absences and location days stay visible
+const visibleDays = computed(() => days.value.filter(t => t.actual || t.target || dayLabel(t) || t.location))
 const todayDate = today()
 
 const { data: accountList } = useAccounts()
 
 const accountPosition = (accountId: number) => accountList.value.findIndex(entry => entry.id === accountId)
+
+const locationCounts = computed(() => countWorkLocations(days.value))
 
 const sum = computed(() => {
   const accounts = new Map<number, { accountId: number, name: string, color: string | null, minutes: number }>()
@@ -78,7 +81,11 @@ const duration = (min: number) => (decimal.value ? formatDecimal(min) : formatDu
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <span class="font-mono text-[13px] text-muted-foreground tabular-nums">Pausen <span class="text-foreground">{{ duration(sum.isBreak) }}</span></span>
+    <span class="font-mono text-[13px] text-muted-foreground tabular-nums">
+      Pausen <span class="text-foreground">{{ duration(sum.isBreak) }}</span>
+      · {{ workLocationLabels.home }} <span class="text-foreground">{{ locationCounts.home }}</span>
+      · {{ workLocationLabels.office }} <span class="text-foreground">{{ locationCounts.office }}</span>
+    </span>
     <div class="inline-flex gap-0.5 rounded-md border bg-raised p-[3px]" role="group" aria-label="Darstellung der Dauer">
       <button
         type="button"
@@ -120,6 +127,7 @@ const duration = (min: number) => (decimal.value ? formatDecimal(min) : formatDu
         <span class="text-right font-mono tabular-nums">{{ t.start == null ? '–' : duration(t.isBreak) }}</span>
         <span class="flex min-w-0 flex-wrap items-baseline gap-2">
           <Badge v-if="dayLabel(t)" variant="secondary">{{ dayLabel(t) }}</Badge>
+          <Badge v-if="t.location" variant="outline">{{ workLocationLabels[t.location] }}</Badge>
           <span v-if="!t.actual && t.target && t.date < todayDate" class="text-xs text-negative">keine Buchung</span>
           <span v-if="t.note" class="truncate text-xs text-muted-foreground">{{ t.note }}</span>
         </span>

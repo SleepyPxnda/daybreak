@@ -2,12 +2,14 @@
 import { format, getDaysInMonth } from 'date-fns'
 import { de } from 'date-fns/locale'
 import type { DayInfo } from '#shared/utils/target'
+import type { WorkLocation } from '#shared/utils/workLocation'
+import { workLocationLabels } from '#shared/utils/workLocation'
 
 const props = defineProps<{
   year: number
   /** 1 … 12 */
   month: number
-  infos: Map<string, DayInfo & { note: string | null, targetOverride: number | null, blocker: boolean, confirmed: boolean }>
+  infos: Map<string, DayInfo & { note: string | null, targetOverride: number | null, blocker: boolean, confirmed: boolean, location: WorkLocation | null }>
   selection: { from: string, to: string } | null
 }>()
 
@@ -56,6 +58,7 @@ function cssClasses(date: string) {
 }
 
 const TYPE: Record<string, string> = { vacation: 'Urlaub', half_vacation: '½ Urlaub', sick: 'Krank', flex_day: 'Gleittag' }
+const LOCATION_CLASSES: Record<WorkLocation, string> = { home: 'bg-account-lavender', office: 'bg-account-sage' }
 
 function title(date: string) {
   const info = props.infos.get(date)
@@ -66,6 +69,7 @@ function title(date: string) {
     split.push(`${TYPE[info.type] ?? info.type}${unconfirmed ? ' (unbestätigt)' : ''}`)
   }
   if (info?.isWorkday && info.blocker) split.push('Blocker – kein Urlaub')
+  if (info?.location) split.push(workLocationLabels[info.location])
   if (info?.targetOverride != null) split.push(`Soll ${formatDuration(info.targetOverride)}`)
   if (info?.note) split.push(info.note)
   return split.join(' · ')
@@ -73,6 +77,10 @@ function title(date: string) {
 
 function hasOverride(date: string) {
   return props.infos.get(date)?.targetOverride != null
+}
+
+function location(date: string) {
+  return props.infos.get(date)?.location ?? null
 }
 </script>
 
@@ -95,6 +103,7 @@ function hasOverride(date: string) {
         @pointerenter="emit('expand', d)"
       >
         {{ Number(d.slice(8)) }}
+        <span v-if="location(d)" class="absolute bottom-0.5 left-0.5 size-1 rounded-full" :class="LOCATION_CLASSES[location(d)!]" />
         <span v-if="hasOverride(d)" class="absolute right-0.5 bottom-0.5 size-1 rounded-full" :class="d === todayDate ? 'bg-primary-foreground' : 'bg-primary'" />
       </button>
     </div>

@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
   const infos = await loadDayInfos(from, to, await loadSettings())
 
   return monthClosing(blocks, infos, await loadAccountOrder()).map((day, i) => {
-    const { type, holiday, isWorkday, note } = infos[i]!
-    return { ...day, type, holiday, isWorkday, note }
+    const { type, holiday, isWorkday, note, location } = infos[i]!
+    return { ...day, type, holiday, isWorkday, note, location }
   })
 })
