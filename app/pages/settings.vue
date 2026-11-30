@@ -4,6 +4,7 @@ import { toast } from 'vue-sonner'
 import type { Settings } from '#shared/utils/settings'
 import { FEDERAL_STATES } from '#shared/utils/settings'
 import type { TemplateForm } from '~/components/TemplateDialog.vue'
+import TimeInput from '~/components/TimeInput.vue'
 
 useHead({ title: 'Einstellungen · daybreak' })
 
