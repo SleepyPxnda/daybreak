@@ -14,14 +14,18 @@ const props = defineProps<{
 }>()
 
 const SEGMENTS: { value: WorkLocation, icon: typeof House, tint: string }[] = [
-  { value: 'home', icon: House, tint: 'data-[state=on]:bg-account-lavender/20 data-[state=on]:ring-account-lavender data-[state=on]:[&_svg]:text-account-lavender' },
-  { value: 'office', icon: Building2, tint: 'data-[state=on]:bg-account-sage/20 data-[state=on]:ring-account-sage data-[state=on]:[&_svg]:text-account-sage' },
+  { value: 'home', icon: House, tint: 'data-[state=on]:bg-account-lavender/20 data-[state=on]:ring-1 data-[state=on]:ring-account-lavender data-[state=on]:[&_svg]:text-account-lavender' },
+  { value: 'office', icon: Building2, tint: 'data-[state=on]:bg-account-sage/20 data-[state=on]:ring-1 data-[state=on]:ring-account-sage data-[state=on]:[&_svg]:text-account-sage' },
 ]
 
 const disabled = computed(() => !allowsWorkLocation(props.type))
 const shownLocation = ref(props.location)
+const rejected = ref(false)
 watch(() => props.location, (location) => {
   shownLocation.value = location
+})
+watch(() => props.date, () => {
+  rejected.value = false
 })
 const activeLocation = computed(() => (disabled.value ? null : shownLocation.value))
 
@@ -40,6 +44,7 @@ async function select(clicked: WorkLocation) {
     },
   }), DAY_KEYS)
   if (!result) shownLocation.value = previous
+  rejected.value = !result
 }
 </script>
 
@@ -48,8 +53,9 @@ async function select(clicked: WorkLocation) {
     type="single"
     :model-value="activeLocation ?? ''"
     :disabled="disabled"
+    :aria-invalid="rejected"
     :class="[
-      'inline-flex overflow-hidden rounded-md border bg-background dark:border-input dark:bg-raised',
+      'inline-flex overflow-hidden rounded-md border bg-background dark:border-input dark:bg-raised aria-invalid:border-destructive dark:aria-invalid:border-destructive',
       compact ? 'h-8' : 'h-9',
     ]"
   >
