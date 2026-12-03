@@ -70,6 +70,19 @@ export function parseTime(text: string): number | undefined {
   return h * 60 + min
 }
 
+/**
+ * Minutes to commit from a typed time string.
+ * While typing (`final = false`) only a value already on the grid commits;
+ * on commit (`final = true`) the parsed value snaps to the grid.
+ * `undefined` for invalid input.
+ */
+export function resolveTypedTime(text: string, final: boolean): number | undefined {
+  const parsed = parseTime(text)
+  if (parsed === undefined) return undefined
+  if (final) return snapToGrid(parsed)
+  return isOnGrid(parsed) ? parsed : undefined
+}
+
 /** 330 → '5:30', −30 → '-0:30' */
 export function formatDuration(minutes: number): string {
   const abs = Math.abs(minutes)
