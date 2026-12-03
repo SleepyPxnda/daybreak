@@ -1,5 +1,7 @@
 <script setup lang="ts">
 // Time input on the 15-minute grid, value in minutes since midnight
+import { formatTime, resolveTypedTime } from '#shared/utils/time'
+
 const minutes = defineModel<number>({ required: true })
 
 const text = ref(formatTime(minutes.value))
