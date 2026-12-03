@@ -17,8 +17,8 @@ const MODES: { mode: Mode, label: string }[] = [
 const route = useRoute()
 const mode = computed<Mode>(() => (['year', 'custom'].includes(String(route.query.mode)) ? route.query.mode as Mode : 'month'))
 const anchor = computed(() => {
-  const d = String(route.query.date ?? '')
-  return toDate(isIsoDate(d) ? d : today())
+  const date = String(route.query.date ?? '')
+  return toDate(isIsoDate(date) ? date : today())
 })
 
 const range = computed(() => {

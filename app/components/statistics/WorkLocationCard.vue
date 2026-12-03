@@ -11,6 +11,7 @@ const EMPTY_SUMMARY: WorkLocationSummary = {
   home: { minutes: 0, days: 0 },
   office: { minutes: 0, days: 0 },
   unknown: { minutes: 0, days: 0 },
+  bookedMinutes: 0,
   homeShare: null,
   officeShare: null,
 }
@@ -21,17 +22,17 @@ const { data: summary } = useFetch('/api/statistics/work-location', {
   default: () => EMPTY_SUMMARY,
 })
 
-const totalMinutes = computed(() => summary.value.home.minutes + summary.value.office.minutes + summary.value.unknown.minutes)
 const hasLocatedHours = computed(() => summary.value.homeShare !== null)
+const homePercent = computed(() => summary.value.homeShare === null ? null : Math.round(summary.value.homeShare * 100))
 
-interface Segment { key: 'home' | 'office', minutes: number, share: number | null, days: number, color: string }
+interface Segment { key: 'home' | 'office', minutes: number, percent: number | null, days: number, color: string }
 const segments = computed<Segment[]>(() => [
-  { key: 'home', minutes: summary.value.home.minutes, share: summary.value.homeShare, days: summary.value.home.days, color: 'var(--account-lavender)' },
-  { key: 'office', minutes: summary.value.office.minutes, share: summary.value.officeShare, days: summary.value.office.days, color: 'var(--account-sage)' },
+  { key: 'home', minutes: summary.value.home.minutes, percent: homePercent.value, days: summary.value.home.days, color: 'var(--account-lavender)' },
+  { key: 'office', minutes: summary.value.office.minutes, percent: homePercent.value === null ? null : 100 - homePercent.value, days: summary.value.office.days, color: 'var(--account-sage)' },
 ])
 
-const donutData = computed(() => segments.value.filter(s => s.minutes > 0))
-const percent = (share: number | null) => share == null ? '–' : `${Math.round(share * 100)} %`
+const donutData = computed(() => segments.value.filter(segment => segment.minutes > 0))
+const formatPercent = (percent: number | null) => percent === null ? '–' : `${percent} %`
 </script>
 
 <template>
@@ -39,28 +40,28 @@ const percent = (share: number | null) => share == null ? '–' : `${Math.round(
     <CardHeader>
       <CardTitle>Arbeitsort</CardTitle>
     </CardHeader>
-    <CardContent class="grid gap-4">
-      <p v-if="!totalMinutes" class="text-sm text-muted-foreground">
+    <CardContent class="@container grid gap-4">
+      <p v-if="!summary.bookedMinutes" class="text-sm text-muted-foreground">
         Windstill – in diesem Zeitraum ist nichts gebucht.
       </p>
       <template v-else>
         <template v-if="hasLocatedHours">
-          <div class="flex items-center gap-6">
+          <div class="flex flex-col items-center gap-6 @sm:flex-row">
             <ClientOnly>
               <ChartContainer :config="{}" class="aspect-square h-32 w-32 shrink-0">
                 <VisSingleContainer :data="donutData">
-                  <VisDonut :value="(d: Segment) => d.minutes" :color="(d: Segment) => d.color" :corner-radius="2" :pad-angle="0.02" />
+                  <VisDonut :value="(d: Segment) => d.minutes" :color="(d: Segment) => d.color" :corner-radius="2" :pad-angle="0.02" :show-background="false" />
                 </VisSingleContainer>
               </ChartContainer>
             </ClientOnly>
 
-            <div class="grid flex-1 gap-2 text-[13px]">
-              <div v-for="s in segments" :key="s.key" class="grid grid-cols-[0.75rem_minmax(0,1fr)_3.5rem_3rem_2.5rem] items-center gap-2">
-                <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: s.color }" />
-                <span class="truncate">{{ workLocationLabels[s.key] }}</span>
-                <span class="text-right font-mono tabular-nums">{{ formatDuration(s.minutes) }}</span>
-                <span class="text-right font-mono text-muted-foreground tabular-nums">{{ percent(s.share) }}</span>
-                <span class="text-right text-muted-foreground tabular-nums">{{ s.days }} T.</span>
+            <div class="grid w-full min-w-0 flex-1 gap-2 text-[13px]">
+              <div v-for="segment in segments" :key="segment.key" class="grid grid-cols-[0.75rem_minmax(0,1fr)_3.5rem_3rem_2.5rem] items-center gap-2">
+                <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: segment.color }" />
+                <span class="truncate">{{ workLocationLabels[segment.key] }}</span>
+                <span class="text-right font-mono tabular-nums">{{ formatDuration(segment.minutes) }}</span>
+                <span class="text-right font-mono text-muted-foreground tabular-nums">{{ formatPercent(segment.percent) }}</span>
+                <span class="text-right text-muted-foreground tabular-nums">{{ segment.days }} T.</span>
               </div>
             </div>
           </div>

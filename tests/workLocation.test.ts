@@ -46,6 +46,7 @@ describe('summarizeWorkLocations', () => {
     const blocks = [block('2026-01-10', 60), block('2026-01-11', 60)]
     const summary = summarizeWorkLocations(days, blocks)
     expect(summary.unknown).toEqual({ minutes: 60, days: 1 })
+    expect(summary.bookedMinutes).toBe(120)
   })
 
   it('excludes planned blocks because the caller only passes booked minutes', () => {
@@ -74,6 +75,7 @@ describe('summarizeWorkLocations', () => {
       home: { minutes: 0, days: 0 },
       office: { minutes: 0, days: 0 },
       unknown: { minutes: 0, days: 0 },
+      bookedMinutes: 0,
       homeShare: null,
       officeShare: null,
     })

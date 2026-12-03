@@ -43,6 +43,7 @@ export interface WorkLocationSummary {
   home: WorkLocationTotal
   office: WorkLocationTotal
   unknown: WorkLocationTotal
+  bookedMinutes: number
   homeShare: number | null
   officeShare: number | null
 }
@@ -51,7 +52,7 @@ export interface WorkLocationSummary {
  * Booked hours split by work location for a range.
  * Shares are of home + office minutes only (`null` when that sum is 0).
  * Days with a location but no bookings count with 0 minutes; "unknown" only counts
- * workdays with bookings but no location.
+ * workdays with bookings but no location. `bookedMinutes` covers every booked block in the range.
  */
 export function summarizeWorkLocations(days: WorkLocationDayInfo[], blocks: WorkLocationBlock[]): WorkLocationSummary {
   const minutesByDate = new Map<string, number>()
@@ -80,6 +81,7 @@ export function summarizeWorkLocations(days: WorkLocationDayInfo[], blocks: Work
     home,
     office,
     unknown,
+    bookedMinutes: blocks.reduce((sum, block) => sum + block.minutes, 0),
     homeShare: locatedMinutes > 0 ? home.minutes / locatedMinutes : null,
     officeShare: locatedMinutes > 0 ? office.minutes / locatedMinutes : null,
   }

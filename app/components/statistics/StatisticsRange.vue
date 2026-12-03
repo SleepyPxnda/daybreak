@@ -14,8 +14,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   browse: [direction: number]
   'mode-switch': [mode: Mode]
-  'set-from': [value: string]
-  'set-to': [value: string]
+  'set-from': [value: string | undefined]
+  'set-to': [value: string | undefined]
 }>()
 
 const browseLabel = computed(() => props.mode === 'year' ? 'Jahr' : 'Monat')
@@ -35,22 +35,22 @@ const browseLabel = computed(() => props.mode === 'year' ? 'Jahr' : 'Monat')
       </Button>
     </template>
     <template v-else>
-      <Input type="date" class="w-40" aria-label="Von" :model-value="from" @change="emit('set-from', ($event.target as HTMLInputElement).value)" />
+      <Input type="date" class="w-40" aria-label="Von" :model-value="from" @change="emit('set-from', ($event.target as HTMLInputElement).value || undefined)" />
       <span class="text-muted-foreground">–</span>
-      <Input type="date" class="w-40" aria-label="Bis" :model-value="to" @change="emit('set-to', ($event.target as HTMLInputElement).value)" />
+      <Input type="date" class="w-40" aria-label="Bis" :model-value="to" @change="emit('set-to', ($event.target as HTMLInputElement).value || undefined)" />
     </template>
 
     <div class="ml-2 inline-flex gap-0.5 rounded-md border bg-raised p-[3px]" role="group" aria-label="Zeitraum">
       <button
-        v-for="m in modes"
-        :key="m.mode"
+        v-for="option in modes"
+        :key="option.mode"
         type="button"
         class="h-[30px] rounded-[6px] px-3 text-[13px] font-medium transition-colors"
-        :class="mode === m.mode ? 'bg-primary/12 text-primary' : 'text-muted-foreground hover:text-foreground'"
-        :aria-pressed="mode === m.mode"
-        @click="emit('mode-switch', m.mode)"
+        :class="mode === option.mode ? 'bg-primary/12 text-primary' : 'text-muted-foreground hover:text-foreground'"
+        :aria-pressed="mode === option.mode"
+        @click="emit('mode-switch', option.mode)"
       >
-        {{ m.label }}
+        {{ option.label }}
       </button>
     </div>
   </div>
