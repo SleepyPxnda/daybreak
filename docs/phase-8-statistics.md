@@ -1,0 +1,39 @@
+# Phase 8 – Statistics
+
+A dashboard-like statistics page on top of what is already booked, separate from the overview and the month closing.
+
+## Usage
+
+### Statistics (`/statistics`)
+- Sidebar group "Zeit", after "Übersicht".
+- Switch the **range** at the top right: **Monat** (month, default), **Jahr** (year) or **Frei** (custom).
+  - Browse month/year with `‹ ›` (`?mode=month|year|custom`, `?date=<date>`).
+  - Custom: two date fields (`?mode=custom&from=…&to=…`), at most one year.
+  - An invalid custom range shows the same German error text style as the overview.
+- Card grid, one column on narrow screens, two from `lg`, so later statistics can be added as cards without restructuring.
+- **Card "Arbeitsort":** donut chart (Homeoffice, Büro) and a legend row each with label, booked hours (`h:mm`), share in percent and number of days. Below, a muted row "ohne Angabe" with the booked hours and days of workdays that have bookings but no location; it is outside the chart and the percentages.
+  - No booked hours in the range: empty state "Windstill – in diesem Zeitraum ist nichts gebucht."
+  - Booked hours but no location at all: the chart is replaced by "Noch keine Arbeitsorte erfasst."; the "ohne Angabe" row stays.
+- Refreshes on return like the other pages (focus refresh).
+
+## Business rules & decisions
+
+Pure function `summarizeWorkLocations` in `shared/utils/workLocation.ts` (tests: `tests/workLocation.test.ts`).
+
+- **Only booked work blocks** count, like the overview; planned blocks do not appear.
+- **Shares** are of Homeoffice + Büro minutes only, `null` when that sum is 0; the office share is `100 − home share` so the two always add up to 100 %.
+- **"ohne Angabe"** counts only workdays that have bookings but no location; a day with a location but no bookings counts with 0 minutes. `bookedMinutes` covers every booked block in the range, independent of location, and decides the empty state.
+- A half-vacation day with a location counts with its booked hours, like any other day.
+- **Chart:** shadcn-vue `chart` (Unovis donut), same approach as the balance history chart in the overview; the background ring is disabled to avoid a light flash on the dark theme.
+
+## Data model & API
+
+No schema change; computed on request, nothing is stored.
+
+| Route | Purpose |
+|---|---|
+| `GET /api/statistics/work-location?from&to` | `WorkLocationSummary` (`home`/`office`/`unknown`: `{ minutes, days }`, `bookedMinutes`, `homeShare`, `officeShare`) |
+
+## Open / known limits
+
+- No split per account or task; further statistics are separate items.

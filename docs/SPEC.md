@@ -14,6 +14,7 @@ Code, API paths, page URLs, database names and stored values are English; only t
 | Overview: account → task → days, balance history | [phase-5-overview.md](phase-5-overview.md) |
 | Booking notifications (browser notifications to book time) | [phase-6-booking-notifications.md](phase-6-booking-notifications.md) |
 | Redesign to the cloudypanda brand system | [phase-7-cloudypanda.md](phase-7-cloudypanda.md) |
+| Statistics: dashboard-like cards, work location share | [phase-8-statistics.md](phase-8-statistics.md) |
 
 ## Refresh on return
 
