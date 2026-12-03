@@ -32,7 +32,7 @@ pnpm 12 blocks postinstall scripts until they are approved. Approvals in `pnpm-w
   - Buttons as pills (`rounded-full` in `ui/button/index.ts`, also `xs`/`sm`/`icon-*`).
   - Logo: `AppLogo.vue` is the icon (calendar leaf with a rising sun) without a background, strokes in `currentColor`, sun in `--primary`, mask ID via `useId()`. The wordmark in the sidebar is the text "daybreak" (black weight, lowercase). `public/favicon.svg` is the same icon as an app icon with a dark background (fixed colors, because favicons do not inherit CSS). Keep the shape in both files in sync.
 - No PWA: installing would need HTTPS, and daybreak stays a local tool.
-- **Number fields** always through `NumberInput` (wrapper around shadcn `NumberField`, German number format, `−`/`+` buttons, empty = `null`) – no native `type="number"` with browser spinners. **Times** through `TimeInput` (`type="time"`, 15-minute grid, `w-36`).
+- **Number fields** always through `NumberInput` (wrapper around shadcn `NumberField`, German number format, `−`/`+` buttons, empty = `null`) – no native `type="number"` with browser spinners. **Times** through `TimeInput` (`type="time"`, 15-minute grid, `w-36`). Typing digits keeps the typed value in the field without snapping on every keystroke; the value only snaps to the grid on blur or Enter. Arrow keys and the clock picker still snap immediately.
 - ⚠️ **shadcn CLI:** `shadcn-vue add` writes a Google Fonts import and a duplicate `@layer base` into `main.css` every time. After each `add`, reset the file (`git checkout -- app/assets/css/main.css`) or check it.
 
 ### Database & migrations
