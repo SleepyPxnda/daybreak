@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: typing digits into a "Von"/"Bis" time field (block dialog, template dialog, settings) snapped to the 15-minute grid on every keystroke, so typing "1045" briefly showed "10:05". The field now keeps the typed value while focused and snaps on blur or Enter; arrow keys and the clock picker are unchanged.
 - Month closing: the location and holiday badges no longer overlap the Ist/Soll column at normal desktop width; the label moves to its own line below the narrowest widths instead.
 - Fixed: "Von"/"Bis" in the block dialog, the template dialog and "Einstellungen" showed plain minute numbers instead of a time field, because `TimeInput` resolved to the shadcn `Input` through Nuxt's auto-import. The three consumers now import `TimeInput` explicitly.
 - Days can be marked as Homeoffice or Büro for payroll: buttons in the calendar action bar, an "Arbeitsort" select on "Heute", a marker in the calendar and a badge with month totals in the month closing. Adds a migration (`day.location`).

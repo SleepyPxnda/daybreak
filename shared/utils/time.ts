@@ -70,6 +70,13 @@ export function parseTime(text: string): number | undefined {
   return h * 60 + min
 }
 
+export function resolveTypedTime(text: string, final: boolean): number | undefined {
+  const parsed = parseTime(text)
+  if (parsed === undefined) return undefined
+  if (final) return snapToGrid(parsed)
+  return isOnGrid(parsed) ? parsed : undefined
+}
+
 /** 330 → '5:30', −30 → '-0:30' */
 export function formatDuration(minutes: number): string {
   const abs = Math.abs(minutes)

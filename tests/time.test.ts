@@ -9,6 +9,7 @@ import {
   isIsoDate,
   isOnGrid,
   parseTime,
+  resolveTypedTime,
   addDays,
   daysBetween,
   weekday,
@@ -53,6 +54,15 @@ describe('time', () => {
     expect(parseTime('24:15')).toBeUndefined()
     expect(parseTime('9:75')).toBeUndefined()
     expect(parseTime('abc')).toBeUndefined()
+  })
+
+  it('resolves typed time while typing and on commit', () => {
+    expect(resolveTypedTime('10:04', false)).toBeUndefined()
+    expect(resolveTypedTime('10:45', false)).toBe(645)
+    expect(resolveTypedTime('10:07', true)).toBe(600)
+    expect(resolveTypedTime('10:08', true)).toBe(615)
+    expect(resolveTypedTime('10', true)).toBeUndefined()
+    expect(resolveTypedTime('', true)).toBeUndefined()
   })
 
   it('formats time of day, duration and balance', () => {
