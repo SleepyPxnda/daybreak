@@ -53,7 +53,7 @@ async function select(clicked: WorkLocation) {
     type="single"
     :model-value="activeLocation ?? ''"
     :disabled="disabled"
-    :aria-invalid="rejected"
+    :aria-invalid="rejected || undefined"
     :class="[
       'inline-flex overflow-hidden rounded-md border bg-background dark:border-input dark:bg-raised aria-invalid:border-destructive dark:aria-invalid:border-destructive',
       compact ? 'h-8' : 'h-9',
