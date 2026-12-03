@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { allowsWorkLocation, countWorkLocations, summarizeWorkLocations } from '../shared/utils/workLocation'
+import { allowsWorkLocation, countWorkLocations, nextWorkLocation, summarizeWorkLocations } from '../shared/utils/workLocation'
+
+describe('nextWorkLocation', () => {
+  it('turns on a location when none is set', () => {
+    expect(nextWorkLocation(null, 'home')).toBe('home')
+  })
+
+  it('switches from one location to the other', () => {
+    expect(nextWorkLocation('home', 'office')).toBe('office')
+  })
+
+  it('clears the location when clicking the active segment', () => {
+    expect(nextWorkLocation('home', 'home')).toBe(null)
+    expect(nextWorkLocation('office', 'office')).toBe(null)
+  })
+})
 
 describe('allowsWorkLocation', () => {
   it('allows a regular workday and half vacation', () => {

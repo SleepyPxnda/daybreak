@@ -7,6 +7,7 @@ import DayTimeline from '~/components/timeline/DayTimeline.vue'
 import BlockDialog from '~/components/timeline/BlockDialog.vue'
 import QuickInput from '~/components/quick-input/QuickInput.vue'
 import DaySetting from '~/components/widgets/DaySetting.vue'
+import WorkLocationToggle from '~/components/widgets/WorkLocationToggle.vue'
 import TasksInProgress from '~/components/widgets/TasksInProgress.vue'
 import TodoColumn from '~/components/widgets/TodoColumn.vue'
 import PinnedNotes from '~/components/widgets/PinnedNotes.vue'
@@ -99,6 +100,14 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
         Heute
       </Button>
       <div class="grow" />
+      <WorkLocationToggle
+        v-if="info"
+        :date="date"
+        :location="info.location"
+        :type="info.type"
+        :note="info.note"
+        :target-override="info.targetOverride"
+      />
       <DaySetting
         v-if="info"
         :date="date"
