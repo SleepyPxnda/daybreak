@@ -18,8 +18,8 @@ Year calendar with absences, vacation account with variable entitlement entries,
 ### Work location (addendum)
 - Marks a day as **Homeoffice** or **Büro**, for payroll. A small dot in the bottom-left corner of the cell (lavender for Homeoffice, sage for Büro) marks the day; the tooltip adds the label and the legend lists both.
 - **In the calendar:** select a range → **Homeoffice** or **Büro** sets that location on every regular workday or ½ Urlaub day in the selection; weekends, holidays and days with Urlaub, Krank or Gleittag stay unchanged. Both buttons are disabled when the selection has no eligible day. **Ort entfernen** appears once a day in the selection has a location and clears it; "Zurücksetzen" also clears it.
-- **On "Heute":** the day popover has an "Arbeitsort" select ("Nicht angegeben", "Homeoffice", "Büro") that works on any day, including weekends and holidays. It is disabled while Urlaub, Krank or Gleittag is selected. After "Übernehmen" the trigger reads e.g. "Arbeitstag · Homeoffice · Soll 8:00".
-- Setting Urlaub, Krank or Gleittag clears the location (calendar range and "Heute" alike); ½ Urlaub and Arbeitstag keep it.
+- **Toggle on "Heute" and in the week view:** a joined two-segment toggle (house "Homeoffice", building "Büro") sets the location of one day in a single click; next to the day button on "Heute", a compact icon-only toggle in each day's header column on `/week`. Clicking the active segment clears it back to "ohne Angabe"; the active segment is tinted lavender (Homeoffice) or sage (Büro) and exposes `aria-pressed`. It works on any day, including weekends and holidays, but is disabled with no active segment while Urlaub, Krank or Gleittag is selected. The day popover on "Heute" no longer has an "Arbeitsort" select or a location in its trigger text.
+- Setting Urlaub, Krank or Gleittag clears the location (toggle and calendar range alike); ½ Urlaub and Arbeitstag keep it.
 
 ### Vacation entitlement (settings)
 - Any number of **entries** per year: kind (base, extra, carryover), label, days (half days possible, negative for deductions). Changes are saved when leaving a field.
