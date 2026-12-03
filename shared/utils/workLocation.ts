@@ -15,6 +15,11 @@ export function allowsWorkLocation(type: DayType): boolean {
   return type === 'work' || type === 'half_vacation'
 }
 
+/** Click the active segment to clear the location, otherwise switch to the clicked one. */
+export function nextWorkLocation(current: WorkLocation | null, clicked: WorkLocation): WorkLocation | null {
+  return current === clicked ? null : clicked
+}
+
 /** Month totals: days with each location in the given range, ignoring days without one. */
 export function countWorkLocations(days: { location: WorkLocation | null }[]): Record<WorkLocation, number> {
   return {

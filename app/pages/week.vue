@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/vue'
 import DayTimeline from '~/components/timeline/DayTimeline.vue'
 import BlockDialog from '~/components/timeline/BlockDialog.vue'
 import TasksInProgress from '~/components/widgets/TasksInProgress.vue'
+import WorkLocationToggle from '~/components/widgets/WorkLocationToggle.vue'
 import type { TimelineBlock } from '~/utils/timeline'
 
 // Week: 5 or 7 timelines stacked, planning via drag & drop, day and week totals
@@ -147,6 +148,15 @@ function dayLabel(info?: { holiday?: string, type: string, isWorkday: boolean })
               <TriangleAlert class="mt-px size-3.5 shrink-0" />
               {{ t.conflicts }} Vorlage(n) nicht eingetragen – belegt
             </span>
+            <WorkLocationToggle
+              v-if="t.info"
+              :date="t.date"
+              :location="t.info.location"
+              :type="t.info.type"
+              :note="t.info.note"
+              :target-override="t.info.targetOverride"
+              compact
+            />
           </div>
           <div class="min-w-0 flex-1">
             <DayTimeline
