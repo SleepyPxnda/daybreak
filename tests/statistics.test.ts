@@ -160,12 +160,22 @@ describe('summarizeWeekdays', () => {
       day('2026-01-12', true, 'vacation'),
       day('2026-01-19', true, 'half_vacation'),
       day('2026-01-26', true, 'sick'),
+      day('2026-02-02', true, 'flex_day'),
+      day('2026-04-06', false, 'work'),
     ]
-    const blocks = [block('2026-01-05', 480), block('2026-01-12', 60), block('2026-01-19', 240), block('2026-01-26', 30)]
+    const blocks = [
+      block('2026-01-05', 480),
+      block('2026-01-12', 60),
+      block('2026-01-19', 240),
+      block('2026-01-26', 30),
+      block('2026-02-02', 90),
+      block('2026-04-06', 120),
+    ]
     const result = summarizeWeekdays(days, blocks, [1])
     const monday = result.find(entry => entry.weekday === 1)!
     expect(monday.countingDays).toBe(1)
     expect(monday.averageMinutes).toBe(480)
+    expect(monday.totalMinutes).toBe(1020)
   })
 
   it('shows null average for a weekday without counting days even with other day types', () => {
