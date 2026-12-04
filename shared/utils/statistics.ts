@@ -240,18 +240,18 @@ export function summarizeAccountMonths(
   accounts: AccountMonthsAccountInfo[],
   options: AccountMonthsOptions,
 ): AccountMonthsSummary {
-  const archivedIds = new Set(accounts.filter(a => a.archived).map(a => a.id))
-  const relevantBlocks = options.includeArchived ? blocks : blocks.filter(b => b.accountId === null || !archivedIds.has(b.accountId))
-  const accountById = new Map(accounts.map(a => [a.id, a]))
+  const archivedIds = new Set(accounts.filter(account => account.archived).map(account => account.id))
+  const relevantBlocks = options.includeArchived ? blocks : blocks.filter(block => block.accountId === null || !archivedIds.has(block.accountId))
+  const accountById = new Map(accounts.map(account => [account.id, account]))
 
   const totalByAccount = new Map<number, number>()
   let unassignedTotal = 0
-  for (const b of relevantBlocks) {
-    if (b.accountId === null) unassignedTotal += b.minutes
-    else totalByAccount.set(b.accountId, (totalByAccount.get(b.accountId) ?? 0) + b.minutes)
+  for (const block of relevantBlocks) {
+    if (block.accountId === null) unassignedTotal += block.minutes
+    else totalByAccount.set(block.accountId, (totalByAccount.get(block.accountId) ?? 0) + block.minutes)
   }
 
-  const sortedAccounts = [...totalByAccount.entries()].sort((a, b) => b[1] - a[1])
+  const sortedAccounts = [...totalByAccount.entries()].sort(([, minutesA], [, minutesB]) => minutesB - minutesA)
   const topAccounts = sortedAccounts.slice(0, options.topCount)
   const topAccountIds = new Set(topAccounts.map(([id]) => id))
   const otherTotal = sortedAccounts.slice(options.topCount).reduce((sum, [, minutes]) => sum + minutes, 0)
@@ -274,10 +274,10 @@ export function summarizeAccountMonths(
 
   const monthRows: AccountMonthRow[] = months.map(({ month, from, to }) => {
     const minutesBySegment = new Map<string, number>()
-    for (const b of relevantBlocks) {
-      if (b.date < from || b.date > to) continue
-      const key = segmentKeyFor(b.accountId)
-      minutesBySegment.set(key, (minutesBySegment.get(key) ?? 0) + b.minutes)
+    for (const block of relevantBlocks) {
+      if (block.date < from || block.date > to) continue
+      const key = segmentKeyFor(block.accountId)
+      minutesBySegment.set(key, (minutesBySegment.get(key) ?? 0) + block.minutes)
     }
     const monthTotal = [...minutesBySegment.values()].reduce((sum, minutes) => sum + minutes, 0)
     const parts = segments.map(segment => ({

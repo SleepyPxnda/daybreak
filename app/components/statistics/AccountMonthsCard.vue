@@ -28,6 +28,12 @@ function tooltipKey(month: string, segmentKey: string): string {
 function toggleTooltip(key: string) {
   openTooltip.value = openTooltip.value === key ? null : key
 }
+function setTooltipOpen(key: string, open: boolean) {
+  if (open) openTooltip.value = key
+  else if (openTooltip.value === key) openTooltip.value = null
+}
+
+const segmentByKey = computed(() => new Map(summary.value.segments.map(segment => [segment.key, segment])))
 
 function segmentClasses(segment: AccountSegment): string {
   if (segment.kind === 'account') return accountColorClasses(segment.color).dot
@@ -40,11 +46,11 @@ function formatPercent(share: number): string {
 }
 
 function monthLabel(month: string): string {
-  return format(new Date(`${month}-01`), 'MMM yy', { locale: de })
+  return format(toDate(`${month}-01`), 'MMM yy', { locale: de })
 }
 
 function tooltipText(segment: AccountSegment, part: { minutes: number, share: number }): string {
-  return `${segment.name} · ${formatDuration(part.minutes)} h · ${Math.round(part.share * 100)} %`
+  return `${segment.name} · ${formatDuration(part.minutes)} h · ${formatPercent(part.share)}`
 }
 </script>
 
@@ -72,18 +78,24 @@ function tooltipText(segment: AccountSegment, part: { minutes: number, share: nu
               <span class="text-muted-foreground">{{ monthLabel(row.month) }}</span>
               <span class="flex h-3 min-w-0 overflow-hidden rounded-full bg-muted">
                 <template v-for="part in row.parts" :key="part.segmentKey">
-                  <Tooltip v-if="part.minutes > 0" :open="openTooltip === tooltipKey(row.month, part.segmentKey)">
+                  <Tooltip
+                    v-if="part.minutes > 0"
+                    :open="openTooltip === tooltipKey(row.month, part.segmentKey)"
+                    disable-closing-trigger
+                    @update:open="setTooltipOpen(tooltipKey(row.month, part.segmentKey), $event)"
+                  >
                     <TooltipTrigger as-child>
                       <button
                         type="button"
                         class="h-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                        :class="segmentClasses(summary.segments.find(segment => segment.key === part.segmentKey)!)"
+                        :class="segmentClasses(segmentByKey.get(part.segmentKey)!)"
                         :style="{ width: `${part.share * 100}%` }"
+                        :aria-label="tooltipText(segmentByKey.get(part.segmentKey)!, part)"
                         @click="toggleTooltip(tooltipKey(row.month, part.segmentKey))"
                       />
                     </TooltipTrigger>
                     <TooltipContent>
-                      {{ tooltipText(summary.segments.find(segment => segment.key === part.segmentKey)!, part) }}
+                      {{ tooltipText(segmentByKey.get(part.segmentKey)!, part) }}
                     </TooltipContent>
                   </Tooltip>
                 </template>
@@ -96,7 +108,7 @@ function tooltipText(segment: AccountSegment, part: { minutes: number, share: nu
         <div class="grid gap-1.5 border-t pt-3 text-[13px] text-muted-foreground">
           <div v-for="segment in summary.segments" :key="segment.key" class="grid grid-cols-[0.625rem_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2">
             <span class="size-2.5 shrink-0 rounded-full" :class="segmentClasses(segment)" />
-            <span class="truncate">{{ segment.name }}</span>
+            <span class="truncate" :title="segment.name">{{ segment.name }}</span>
             <span class="text-right font-mono tabular-nums">{{ formatDuration(segment.minutes) }}</span>
             <span class="text-right font-mono tabular-nums">{{ formatPercent(segment.share) }}</span>
           </div>
