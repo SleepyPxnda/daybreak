@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { addMonths, addYears, endOfMonth, endOfYear, format, startOfMonth, startOfYear } from 'date-fns'
 import { de } from 'date-fns/locale'
+import DaySpanCard from '~/components/statistics/DaySpanCard.vue'
 import StatisticsRange from '~/components/statistics/StatisticsRange.vue'
 import WorkLocationCard from '~/components/statistics/WorkLocationCard.vue'
 
@@ -84,6 +85,7 @@ function browse(direction: number) {
 
     <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <WorkLocationCard :from="range.from" :to="range.to" />
+      <DaySpanCard :from="range.from" :to="range.to" />
     </div>
   </div>
 </template>
