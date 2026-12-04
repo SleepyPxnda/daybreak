@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_SPAN_DAYS, percentile, summarizeDaySpans } from '../shared/utils/statistics'
+import { MIN_SPAN_DAYS, percentile, summarizeDaySpans, summarizeWeekdays } from '../shared/utils/statistics'
 import type { DayType } from '../shared/utils/target'
 
 describe('percentile', () => {
@@ -123,5 +123,79 @@ describe('summarizeDaySpans', () => {
     expect(summary.days).toBe(0)
     expect(summary.start).toBe(null)
     expect(summary.end).toBe(null)
+  })
+})
+
+describe('summarizeWeekdays', () => {
+  const day = (date: string, isWorkday = true, type: DayType = 'work') => ({ date, isWorkday, type })
+  const block = (date: string, minutes: number) => ({ date, minutes })
+
+  it('always includes the configured workdays, sorted, even without bookings', () => {
+    const days = [day('2026-01-05'), day('2026-01-06'), day('2026-01-07'), day('2026-01-08'), day('2026-01-09')]
+    const result = summarizeWeekdays(days, [], [1, 2, 3, 4, 5])
+    expect(result.map(entry => entry.weekday)).toEqual([1, 2, 3, 4, 5])
+    for (const entry of result) {
+      expect(entry.totalMinutes).toBe(0)
+      expect(entry.countingDays).toBe(0)
+      expect(entry.averageMinutes).toBe(null)
+    }
+  })
+
+  it('adds Saturday and Sunday only when something is booked, with averageMinutes null', () => {
+    // 2026-01-10 is a Saturday, 2026-01-11 a Sunday
+    const days = [day('2026-01-05'), day('2026-01-10', false), day('2026-01-11', false)]
+    const blocks = [block('2026-01-10', 120)]
+    const result = summarizeWeekdays(days, blocks, [1, 2, 3, 4, 5])
+    const weekdays = result.map(entry => entry.weekday)
+    expect(weekdays).toContain(6)
+    expect(weekdays).not.toContain(7)
+    const saturday = result.find(entry => entry.weekday === 6)!
+    expect(saturday.totalMinutes).toBe(120)
+    expect(saturday.averageMinutes).toBe(null)
+  })
+
+  it('excludes holidays, vacation, half-vacation, sick and flex days from the average', () => {
+    const days = [
+      day('2026-01-05', true, 'work'),
+      day('2026-01-12', true, 'vacation'),
+      day('2026-01-19', true, 'half_vacation'),
+      day('2026-01-26', true, 'sick'),
+    ]
+    const blocks = [block('2026-01-05', 480), block('2026-01-12', 60), block('2026-01-19', 240), block('2026-01-26', 30)]
+    const result = summarizeWeekdays(days, blocks, [1])
+    const monday = result.find(entry => entry.weekday === 1)!
+    expect(monday.countingDays).toBe(1)
+    expect(monday.averageMinutes).toBe(480)
+  })
+
+  it('shows null average for a weekday without counting days even with other day types', () => {
+    const days = [day('2026-01-12', true, 'vacation')]
+    const blocks = [block('2026-01-12', 60)]
+    const result = summarizeWeekdays(days, blocks, [1])
+    const monday = result.find(entry => entry.weekday === 1)!
+    expect(monday.averageMinutes).toBe(null)
+  })
+
+  it('counts a half-vacation day\'s bookings in the total', () => {
+    const days = [day('2026-01-19', true, 'half_vacation')]
+    const blocks = [block('2026-01-19', 240)]
+    const result = summarizeWeekdays(days, blocks, [1])
+    const monday = result.find(entry => entry.weekday === 1)!
+    expect(monday.totalMinutes).toBe(240)
+    expect(monday.countingDays).toBe(0)
+  })
+
+  it('counts counting days correctly across several weeks', () => {
+    const days = [
+      day('2026-01-05', true, 'work'),
+      day('2026-01-12', true, 'work'),
+      day('2026-01-19', true, 'work'),
+    ]
+    const blocks = [block('2026-01-05', 480), block('2026-01-12', 450), block('2026-01-19', 510)]
+    const result = summarizeWeekdays(days, blocks, [1])
+    const monday = result.find(entry => entry.weekday === 1)!
+    expect(monday.countingDays).toBe(3)
+    expect(monday.totalMinutes).toBe(1440)
+    expect(monday.averageMinutes).toBe(480)
   })
 })
