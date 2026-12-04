@@ -15,6 +15,9 @@ A dashboard-like statistics page on top of what is already booked, separate from
   - Below the legend, a sentence compares the two averages: "Im Homeoffice arbeitest du im Schnitt <Dauer> mehr/weniger pro Tag." when both locations have at least 3 counting days, "Im Homeoffice und im Büro arbeitest du im Schnitt etwa gleich lang." when the rounded difference is under 15 minutes, or "Noch zu wenige Tage für einen Vergleich." when either location has fewer than 3 counting days.
   - No booked hours in the range: empty state "Windstill – in diesem Zeitraum ist nichts gebucht."
   - Booked hours but no location at all: the chart is replaced by "Noch keine Arbeitsorte erfasst."; the "ohne Angabe" row stays.
+- **Card "Arbeitszeiten":** two values "Beginn" and "Ende" as clock times (median over the counting days, snapped to the 15-minute grid), each with a line "meist zwischen <Uhrzeit> und <Uhrzeit>" (25th/75th percentile, also snapped) and a shared footer "aus <n> Tagen".
+  - Fewer than `MIN_SPAN_DAYS` counting days (but something booked in the range): "Noch zu wenige Tage." instead of the values.
+  - No booked hours in the range: the same empty state as "Arbeitsort".
 - Refreshes on return like the other pages (focus refresh).
 
 ## Business rules & decisions
@@ -27,6 +30,10 @@ Pure function `summarizeWorkLocations` in `shared/utils/workLocation.ts` (tests:
 - A half-vacation day with a location counts with its booked hours, like any other day.
 - **Average per day ("Ø/Tag")**: a day counts for a location's average only if it has that location, at least one booked block and is not a half-vacation day; days with a location but no bookings and half-vacation days do not lower the average, and planned blocks never count. A location with no counting day shows "–". The comparison sentence needs `MIN_COMPARISON_DAYS = 3` counting days on both sides; its duration is the absolute difference of the two averages rounded to the 15-minute grid (`describeLocationDifference`), with "etwa gleich lang" below that grid step.
 - **Chart:** shadcn-vue `chart` (Unovis donut), same approach as the balance history chart in the overview; the background ring is disabled to avoid a light flash on the dark theme.
+- **Typical start/end of the working day**: pure function `summarizeDaySpans` in `shared/utils/statistics.ts` (tests: `tests/statistics.test.ts`), with `percentile` (sorted copy, linear interpolation between the two nearest ranks) as a building block.
+  - A day's start/end is the start of its first booked work block / the end of its last; breaks and planned blocks never count, and a gap between blocks does not split the day.
+  - A day only counts (towards `days`) if it is a weekday among the configured workdays, not a holiday, day type `work`, and has at least one booked work block; weekends, holidays, vacation, half-vacation, sick and flex days are left out even with bookings. `bookedDays` counts every day with a booked block regardless of type and drives the empty state.
+  - `start`/`end` are `null` below `MIN_SPAN_DAYS = 3` counting days; otherwise each is `{ median, lower, upper }` in minutes since midnight (25th/75th percentile), snapped to the 15-minute grid.
 
 ## Data model & API
 
@@ -35,6 +42,7 @@ No schema change; computed on request, nothing is stored.
 | Route | Purpose |
 |---|---|
 | `GET /api/statistics/work-location?from&to` | `WorkLocationSummary` (`home`/`office`/`unknown`: `{ minutes, days, averageDays, averageMinutes }`, `bookedMinutes`, `homeShare`, `officeShare`, `homeDifferenceMinutes`) |
+| `GET /api/statistics/day-span?from&to` | `DaySpanSummary` (`days`, `bookedDays`, `start`/`end`: `SpanStats | null` with `{ median, lower, upper }`) |
 
 ## Open / known limits
 
