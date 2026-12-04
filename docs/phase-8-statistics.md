@@ -11,7 +11,8 @@ A dashboard-like statistics page on top of what is already booked, separate from
   - Custom: two date fields (`?mode=custom&from=…&to=…`), at most one year.
   - An invalid custom range shows the same German error text style as the overview.
 - Card grid, one column on narrow screens, two from `lg`, so later statistics can be added as cards without restructuring.
-- **Card "Arbeitsort":** donut chart (Homeoffice, Büro) and a legend row each with label, booked hours (`h:mm`), share in percent and number of days. Below, a muted row "ohne Angabe" with the booked hours and days of workdays that have bookings but no location; it is outside the chart and the percentages.
+- **Card "Arbeitsort":** donut chart (Homeoffice, Büro) and a legend row each with label, booked hours (`h:mm`), share in percent, number of days and the average per day ("Ø/Tag"). Below, a muted row "ohne Angabe" with the booked hours and days of workdays that have bookings but no location; it is outside the chart and the percentages, and its average column shows "–".
+  - Below the legend, a sentence compares the two averages: "Im Homeoffice arbeitest du im Schnitt <Dauer> mehr/weniger pro Tag." when both locations have at least 3 counting days, "Im Homeoffice und im Büro arbeitest du im Schnitt etwa gleich lang." when the rounded difference is under 15 minutes, or "Noch zu wenige Tage für einen Vergleich." when either location has fewer than 3 counting days.
   - No booked hours in the range: empty state "Windstill – in diesem Zeitraum ist nichts gebucht."
   - Booked hours but no location at all: the chart is replaced by "Noch keine Arbeitsorte erfasst."; the "ohne Angabe" row stays.
 - Refreshes on return like the other pages (focus refresh).
@@ -24,6 +25,7 @@ Pure function `summarizeWorkLocations` in `shared/utils/workLocation.ts` (tests:
 - **Shares** are of Homeoffice + Büro minutes only, `null` when that sum is 0; the office share is `100 − home share` so the two always add up to 100 %.
 - **"ohne Angabe"** counts only workdays that have bookings but no location; a day with a location but no bookings counts with 0 minutes. `bookedMinutes` covers every booked block in the range, independent of location, and decides the empty state.
 - A half-vacation day with a location counts with its booked hours, like any other day.
+- **Average per day ("Ø/Tag")**: a day counts for a location's average only if it has that location, at least one booked block and is not a half-vacation day; days with a location but no bookings and half-vacation days do not lower the average, and planned blocks never count. A location with no counting day shows "–". The comparison sentence needs `MIN_COMPARISON_DAYS = 3` counting days on both sides; its duration is the absolute difference of the two averages rounded to the 15-minute grid (`describeLocationDifference`), with "etwa gleich lang" below that grid step.
 - **Chart:** shadcn-vue `chart` (Unovis donut), same approach as the balance history chart in the overview; the background ring is disabled to avoid a light flash on the dark theme.
 
 ## Data model & API
@@ -32,7 +34,7 @@ No schema change; computed on request, nothing is stored.
 
 | Route | Purpose |
 |---|---|
-| `GET /api/statistics/work-location?from&to` | `WorkLocationSummary` (`home`/`office`/`unknown`: `{ minutes, days }`, `bookedMinutes`, `homeShare`, `officeShare`) |
+| `GET /api/statistics/work-location?from&to` | `WorkLocationSummary` (`home`/`office`/`unknown`: `{ minutes, days, averageDays, averageMinutes }`, `bookedMinutes`, `homeShare`, `officeShare`, `homeDifferenceMinutes`) |
 
 ## Open / known limits
 

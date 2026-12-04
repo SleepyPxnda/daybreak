@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New "Statistiken" page (`/statistics`) with dashboard-like cards, computed on request: a first card "Arbeitsort" shows the share of booked hours in Homeoffice vs. Büro for a browsable month, year or custom range, with a separate "ohne Angabe" row for workdays booked without a location.
+- The "Arbeitsort" card also shows the average booked hours per day ("Ø/Tag") for Homeoffice and Büro, and a sentence comparing the two averages (or "Noch zu wenige Tage für einen Vergleich." with too little data).
 - Fixed: typing digits into a "Von"/"Bis" time field (block dialog, template dialog, settings) snapped to the 15-minute grid on every keystroke, so typing "1045" briefly showed "10:05". The field now keeps the typed value while focused and snaps on blur or Enter; arrow keys and the clock picker are unchanged.
 - Month closing: the location and holiday badges no longer overlap the Ist/Soll column at normal desktop width; the label moves to its own line below the narrowest widths instead.
 - Fixed: "Von"/"Bis" in the block dialog, the template dialog and "Einstellungen" showed plain minute numbers instead of a time field, because `TimeInput` resolved to the shadcn `Input` through Nuxt's auto-import. The three consumers now import `TimeInput` explicitly.
