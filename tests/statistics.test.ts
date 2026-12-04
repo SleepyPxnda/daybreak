@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MIN_SPAN_DAYS, percentile, summarizeDaySpans } from '../shared/utils/statistics'
+import type { DayType } from '../shared/utils/target'
 
 describe('percentile', () => {
   it('returns the median of an odd-length array', () => {
@@ -25,7 +26,7 @@ describe('percentile', () => {
 })
 
 describe('summarizeDaySpans', () => {
-  const day = (date: string, isWorkday = true, type: 'work' | 'vacation' | 'half_vacation' | 'sick' | 'flex_day' = 'work') => ({ date, isWorkday, type })
+  const day = (date: string, isWorkday = true, type: DayType = 'work') => ({ date, isWorkday, type })
   const block = (date: string, start: number, end: number) => ({ date, start, end })
 
   it('uses the first and last block of a day as start and end, even with a gap', () => {

@@ -47,8 +47,8 @@ function spanStats(values: number[]): SpanStats {
 }
 
 /**
- * Typical start and end of the working day over the counting days (AC3: weekday in the
- * person's workdays, not a holiday, day type `work`, at least one booked work block).
+ * Typical start and end of the working day over the counting days (weekday among the configured
+ * workdays, not a holiday, day type `work`, at least one booked work block).
  * `bookedDays` counts every day with a booked block regardless of type, driving the empty state.
  */
 export function summarizeDaySpans(days: DaySpanDayInfo[], blocks: DaySpanBlock[]): DaySpanSummary {

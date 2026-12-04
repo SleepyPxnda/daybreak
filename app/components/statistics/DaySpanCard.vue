@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DaySpanSummary } from '#shared/utils/statistics'
+import { MIN_SPAN_DAYS } from '#shared/utils/statistics'
 
 // Card "Arbeitszeiten": typical start and end of the working day for the range
 const props = defineProps<{ from: string, to: string }>()
@@ -17,7 +18,7 @@ const { data: summary } = useFetch('/api/statistics/day-span', {
   default: () => EMPTY_SUMMARY,
 })
 
-const hasEnoughDays = computed(() => summary.value.days >= 3)
+const hasEnoughDays = computed(() => summary.value.days >= MIN_SPAN_DAYS)
 </script>
 
 <template>
