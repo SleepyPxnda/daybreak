@@ -18,6 +18,8 @@ A dashboard-like statistics page on top of what is already booked, separate from
 - **Card "Arbeitszeiten":** two values "Beginn" and "Ende" as clock times (median over the counting days, snapped to the 15-minute grid), each with a line "meist zwischen <Uhrzeit> und <Uhrzeit>" (25th/75th percentile, also snapped) and a shared footer "aus <n> Tagen".
   - Fewer than `MIN_SPAN_DAYS` counting days (but something booked in the range): "Noch zu wenige Tage." instead of the values.
   - No booked hours in the range: the same empty state as "Arbeitsort".
+- **Card "Wochentage":** one row per weekday (Mo–So) in order. The configured workdays always get a row; Saturday, Sunday or any other non-workday weekday only gets a row if something is booked on that weekday in the range. Each row shows the weekday label, a bar (length = average relative to the largest average and the daily target), "Ø h:mm" (or "–" without counting days), the total booked minutes and the number of counting days ("n T."). A row without counting days shows no bar. A thin marker across every bar shows the daily target (`targetPerDayMin`), labelled "Soll <Dauer>" for screen readers.
+  - No booked hours in the range: the same empty state as "Arbeitsort".
 - Refreshes on return like the other pages (focus refresh).
 
 ## Business rules & decisions
@@ -34,6 +36,10 @@ Pure function `summarizeWorkLocations` in `shared/utils/workLocation.ts` (tests:
   - A day's start/end is the start of its first booked work block / the end of its last; breaks and planned blocks never count, and a gap between blocks does not split the day.
   - A day only counts (towards `days`) if it is a weekday among the configured workdays, not a holiday, day type `work`, and has at least one booked work block; weekends, holidays, vacation, half-vacation, sick and flex days are left out even with bookings. `bookedDays` counts every day with a booked block regardless of type and drives the empty state.
   - `start`/`end` are `null` below `MIN_SPAN_DAYS = 3` counting days; otherwise each is `{ median, lower, upper }` in minutes since midnight (25th/75th percentile), snapped to the 15-minute grid.
+- **Hours per weekday**: pure function `summarizeWeekdays` in `shared/utils/statistics.ts`, sharing the counting-day predicate `isCountingDay` with `summarizeDaySpans`.
+  - One entry per ISO weekday that is a configured workday or has booked minutes, sorted Mo–So: `{ weekday, totalMinutes, countingDays, averageMinutes }`.
+  - `totalMinutes` is every booked work block on that weekday in the range regardless of day type (half-vacation days included); planned blocks and breaks never count.
+  - `averageMinutes` is `totalMinutes` of the counting days divided by `countingDays`, `null` without a counting day.
 
 ## Data model & API
 
@@ -43,6 +49,7 @@ No schema change; computed on request, nothing is stored.
 |---|---|
 | `GET /api/statistics/work-location?from&to` | `WorkLocationSummary` (`home`/`office`/`unknown`: `{ minutes, days, averageDays, averageMinutes }`, `bookedMinutes`, `homeShare`, `officeShare`, `homeDifferenceMinutes`) |
 | `GET /api/statistics/day-span?from&to` | `DaySpanSummary` (`days`, `bookedDays`, `start`/`end`: `SpanStats | null` with `{ median, lower, upper }`) |
+| `GET /api/statistics/weekdays?from&to` | `{ bookedMinutes, targetPerDayMin, weekdays: WeekdaySummary[] }` |
 
 ## Open / known limits
 

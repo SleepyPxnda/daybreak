@@ -1,7 +1,12 @@
 import type { DayType } from './target'
-import { snapToGrid } from './time'
+import { snapToGrid, weekday } from './time'
 
 export const MIN_SPAN_DAYS = 3
+
+/** Counting day: weekday among the configured workdays, not a holiday, day type `work`, at least one booked block. */
+export function isCountingDay(day: { isWorkday: boolean, type: DayType }, hasBookings: boolean): boolean {
+  return day.isWorkday && day.type === 'work' && hasBookings
+}
 
 /** Sorted copy, linear interpolation between the two nearest ranks; median = `percentile(values, 0.5)`. */
 export function percentile(values: number[], fraction: number): number {
@@ -62,7 +67,7 @@ export function summarizeDaySpans(days: DaySpanDayInfo[], blocks: DaySpanBlock[]
   }
 
   const countingDates = days
-    .filter(day => day.isWorkday && day.type === 'work' && startByDate.has(day.date))
+    .filter(day => isCountingDay(day, startByDate.has(day.date)))
     .map(day => day.date)
 
   const starts = countingDates.map(date => startByDate.get(date)!)
@@ -74,4 +79,64 @@ export function summarizeDaySpans(days: DaySpanDayInfo[], blocks: DaySpanBlock[]
     start: countingDates.length >= MIN_SPAN_DAYS ? spanStats(starts) : null,
     end: countingDates.length >= MIN_SPAN_DAYS ? spanStats(ends) : null,
   }
+}
+
+export interface WeekdayDayInfo {
+  date: string
+  isWorkday: boolean
+  type: DayType
+}
+
+export interface WeekdayBlock {
+  date: string
+  minutes: number
+}
+
+export interface WeekdaySummary {
+  weekday: number
+  totalMinutes: number
+  countingDays: number
+  averageMinutes: number | null
+}
+
+/**
+ * Booked work minutes per ISO weekday over the range. Every configured workday always gets an
+ * entry; a non-workday weekday appears only if something was booked on it, with `averageMinutes`
+ * `null`. Totals include every day type (half-vacation included); averages only count
+ * counting days (`isCountingDay`).
+ */
+export function summarizeWeekdays(days: WeekdayDayInfo[], blocks: WeekdayBlock[], workdays: number[]): WeekdaySummary[] {
+  const minutesByDate = new Map<string, number>()
+  for (const block of blocks) {
+    minutesByDate.set(block.date, (minutesByDate.get(block.date) ?? 0) + block.minutes)
+  }
+
+  const totalByWeekday = new Map<number, number>()
+  const countingMinutesByWeekday = new Map<number, number>()
+  const countingDaysByWeekday = new Map<number, number>()
+
+  for (const day of days) {
+    const dayWeekday = weekday(day.date)
+    const minutes = minutesByDate.get(day.date) ?? 0
+    if (minutes > 0) totalByWeekday.set(dayWeekday, (totalByWeekday.get(dayWeekday) ?? 0) + minutes)
+    if (isCountingDay(day, minutesByDate.has(day.date))) {
+      countingMinutesByWeekday.set(dayWeekday, (countingMinutesByWeekday.get(dayWeekday) ?? 0) + minutes)
+      countingDaysByWeekday.set(dayWeekday, (countingDaysByWeekday.get(dayWeekday) ?? 0) + 1)
+    }
+  }
+
+  const relevantWeekdays = new Set([...workdays, ...totalByWeekday.keys()])
+
+  return [...relevantWeekdays]
+    .sort((a, b) => a - b)
+    .map((dayWeekday) => {
+      const totalMinutes = totalByWeekday.get(dayWeekday) ?? 0
+      const countingDays = countingDaysByWeekday.get(dayWeekday) ?? 0
+      return {
+        weekday: dayWeekday,
+        totalMinutes,
+        countingDays,
+        averageMinutes: countingDays > 0 ? countingMinutesByWeekday.get(dayWeekday)! / countingDays : null,
+      }
+    })
 }
