@@ -1,5 +1,7 @@
+import { addMonths, endOfMonth, startOfMonth, subMonths } from 'date-fns'
 import type { DayType } from './target'
-import { snapToGrid, weekday } from './time'
+import type { IsoDate } from './time'
+import { snapToGrid, toDate, toIsoDate, weekday } from './time'
 
 export const MIN_SPAN_DAYS = 3
 
@@ -139,4 +141,152 @@ export function summarizeWeekdays(days: WeekdayDayInfo[], blocks: WeekdayBlock[]
         averageMinutes: countingDays > 0 ? countingMinutesByWeekday.get(dayWeekday)! / countingDays : null,
       }
     })
+}
+
+export const TOP_ACCOUNT_COUNT = 5
+
+export interface AccountMonthEntry {
+  month: string
+  from: IsoDate
+  to: IsoDate
+}
+
+export interface AccountSegment {
+  key: string
+  kind: 'account' | 'other' | 'unassigned'
+  accountId: number | null
+  name: string
+  color: string | null
+  minutes: number
+  share: number
+}
+
+export interface AccountMonthPart {
+  segmentKey: string
+  minutes: number
+  share: number
+}
+
+export interface AccountMonthRow {
+  month: string
+  totalMinutes: number
+  parts: AccountMonthPart[]
+}
+
+export interface AccountMonthsSummary {
+  totalMinutes: number
+  segments: AccountSegment[]
+  months: AccountMonthRow[]
+}
+
+export interface AccountMonthsBlock {
+  date: IsoDate
+  minutes: number
+  accountId: number | null
+}
+
+export interface AccountMonthsAccountInfo {
+  id: number
+  name: string
+  color: string | null
+  archived: boolean
+}
+
+export interface AccountMonthsOptions {
+  includeArchived: boolean
+  topCount: number
+}
+
+/**
+ * Calendar months for the "Konten" statistics card: month mode gives the 6 months ending with the
+ * month containing `from`; year and custom mode give every month overlapping `[from, to]`, the
+ * first and last clipped to the range.
+ */
+export function accountMonthsRange(mode: 'month' | 'year' | 'custom', from: IsoDate, to: IsoDate): AccountMonthEntry[] {
+  if (mode === 'month') {
+    const anchor = startOfMonth(toDate(from))
+    return Array.from({ length: 6 }, (_, index) => {
+      const monthStart = subMonths(anchor, 5 - index)
+      const monthEnd = endOfMonth(monthStart)
+      return { month: toIsoDate(monthStart).slice(0, 7), from: toIsoDate(monthStart), to: toIsoDate(monthEnd) }
+    })
+  }
+
+  const months: AccountMonthEntry[] = []
+  let cursor = startOfMonth(toDate(from))
+  while (toIsoDate(cursor) <= to) {
+    const monthStart = toIsoDate(cursor)
+    const monthEnd = toIsoDate(endOfMonth(cursor))
+    months.push({
+      month: monthStart.slice(0, 7),
+      from: monthStart > from ? monthStart : from,
+      to: monthEnd < to ? monthEnd : to,
+    })
+    cursor = addMonths(cursor, 1)
+  }
+  return months
+}
+
+/**
+ * Share of booked work minutes per account, month by month, for the "Konten" statistics card.
+ * The accounts with the most minutes over the whole range (`topCount`) get their own segment; the
+ * rest are merged into "Sonstige", blocks without an account into "ohne Konto". Segment order is
+ * the same in every month: top accounts by minutes descending, then "Sonstige", then "ohne Konto".
+ * `includeArchived: false` drops blocks of archived accounts entirely, including from the top-N pick.
+ */
+export function summarizeAccountMonths(
+  months: AccountMonthEntry[],
+  blocks: AccountMonthsBlock[],
+  accounts: AccountMonthsAccountInfo[],
+  options: AccountMonthsOptions,
+): AccountMonthsSummary {
+  const archivedIds = new Set(accounts.filter(a => a.archived).map(a => a.id))
+  const relevantBlocks = options.includeArchived ? blocks : blocks.filter(b => b.accountId === null || !archivedIds.has(b.accountId))
+  const accountById = new Map(accounts.map(a => [a.id, a]))
+
+  const totalByAccount = new Map<number, number>()
+  let unassignedTotal = 0
+  for (const b of relevantBlocks) {
+    if (b.accountId === null) unassignedTotal += b.minutes
+    else totalByAccount.set(b.accountId, (totalByAccount.get(b.accountId) ?? 0) + b.minutes)
+  }
+
+  const sortedAccounts = [...totalByAccount.entries()].sort((a, b) => b[1] - a[1])
+  const topAccounts = sortedAccounts.slice(0, options.topCount)
+  const topAccountIds = new Set(topAccounts.map(([id]) => id))
+  const otherTotal = sortedAccounts.slice(options.topCount).reduce((sum, [, minutes]) => sum + minutes, 0)
+
+  const segments: AccountSegment[] = topAccounts.map(([accountId, minutes]) => {
+    const account = accountById.get(accountId)
+    return { key: `account:${accountId}`, kind: 'account', accountId, name: account?.name ?? '', color: account?.color ?? null, minutes, share: 0 }
+  })
+  if (otherTotal > 0) segments.push({ key: 'other', kind: 'other', accountId: null, name: 'Sonstige', color: null, minutes: otherTotal, share: 0 })
+  if (unassignedTotal > 0) segments.push({ key: 'unassigned', kind: 'unassigned', accountId: null, name: 'ohne Konto', color: null, minutes: unassignedTotal, share: 0 })
+
+  const totalMinutes = segments.reduce((sum, segment) => sum + segment.minutes, 0)
+  for (const segment of segments) segment.share = totalMinutes > 0 ? segment.minutes / totalMinutes : 0
+
+  function segmentKeyFor(accountId: number | null): string {
+    if (accountId === null) return 'unassigned'
+    if (topAccountIds.has(accountId)) return `account:${accountId}`
+    return 'other'
+  }
+
+  const monthRows: AccountMonthRow[] = months.map(({ month, from, to }) => {
+    const minutesBySegment = new Map<string, number>()
+    for (const b of relevantBlocks) {
+      if (b.date < from || b.date > to) continue
+      const key = segmentKeyFor(b.accountId)
+      minutesBySegment.set(key, (minutesBySegment.get(key) ?? 0) + b.minutes)
+    }
+    const monthTotal = [...minutesBySegment.values()].reduce((sum, minutes) => sum + minutes, 0)
+    const parts = segments.map(segment => ({
+      segmentKey: segment.key,
+      minutes: minutesBySegment.get(segment.key) ?? 0,
+      share: monthTotal > 0 ? (minutesBySegment.get(segment.key) ?? 0) / monthTotal : 0,
+    }))
+    return { month, totalMinutes: monthTotal, parts }
+  })
+
+  return { totalMinutes, segments, months: monthRows }
 }
