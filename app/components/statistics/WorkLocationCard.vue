@@ -70,7 +70,7 @@ const comparisonText = computed(() => {
             </ClientOnly>
 
             <div class="grid w-full min-w-0 flex-1 gap-2 text-[13px]">
-              <div v-for="segment in segments" :key="segment.key" class="grid grid-cols-[0.75rem_minmax(0,1fr)_3.5rem_3rem_2.5rem_3.5rem] items-center gap-2">
+              <div v-for="segment in segments" :key="segment.key" class="grid grid-cols-[0.625rem_minmax(0,1fr)_3.5rem_2.5rem_2.5rem_2.75rem] items-center gap-1 @xs:gap-2">
                 <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: segment.color }" />
                 <span class="truncate">{{ workLocationLabels[segment.key] }}</span>
                 <span class="text-right font-mono tabular-nums">{{ formatDuration(segment.minutes) }}</span>
@@ -88,7 +88,7 @@ const comparisonText = computed(() => {
           Noch keine Arbeitsorte erfasst.
         </p>
 
-        <div class="grid grid-cols-[0.75rem_minmax(0,1fr)_3.5rem_3rem_2.5rem_3.5rem] items-center gap-2 border-t pt-3 text-[13px] text-muted-foreground">
+        <div class="grid grid-cols-[0.625rem_minmax(0,1fr)_3.5rem_2.5rem_2.5rem_2.75rem] items-center gap-1 @xs:gap-2 border-t pt-3 text-[13px] text-muted-foreground">
           <span class="size-2.5 shrink-0 rounded-full border border-dashed border-line-strong" />
           <span class="truncate">ohne Angabe</span>
           <span class="text-right font-mono tabular-nums">{{ formatDuration(summary.unknown.minutes) }}</span>

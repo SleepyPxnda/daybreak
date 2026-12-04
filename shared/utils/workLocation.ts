@@ -58,7 +58,6 @@ export interface WorkLocationSummary {
   homeDifferenceMinutes: number | null
 }
 
-/** A home/office day counts for the average only with a booked block and no half-vacation. */
 export const MIN_COMPARISON_DAYS = 3
 
 /**
@@ -116,7 +115,7 @@ export function summarizeWorkLocations(days: WorkLocationDayInfo[], blocks: Work
     homeShare: locatedMinutes > 0 ? home.minutes / locatedMinutes : null,
     officeShare: locatedMinutes > 0 ? office.minutes / locatedMinutes : null,
     homeDifferenceMinutes: home.averageDays >= MIN_COMPARISON_DAYS && office.averageDays >= MIN_COMPARISON_DAYS
-      ? (home.averageMinutes as number) - (office.averageMinutes as number)
+      ? homeAverageMinutesSum / home.averageDays - officeAverageMinutesSum / office.averageDays
       : null,
   }
 }
