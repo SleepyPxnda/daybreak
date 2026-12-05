@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIN_SPAN_DAYS, percentile, summarizeDaySpans, summarizeWeekdays } from '../shared/utils/statistics'
+import { accountMonthsRange, MIN_SPAN_DAYS, percentile, summarizeAccountMonths, summarizeDaySpans, summarizeWeekdays } from '../shared/utils/statistics'
 import type { DayType } from '../shared/utils/target'
 
 describe('percentile', () => {
@@ -207,5 +207,96 @@ describe('summarizeWeekdays', () => {
     expect(monday.countingDays).toBe(3)
     expect(monday.totalMinutes).toBe(1440)
     expect(monday.averageMinutes).toBe(480)
+  })
+})
+
+describe('accountMonthsRange', () => {
+  it('gives 6 months ending with the chosen month in month mode, across a year boundary', () => {
+    const months = accountMonthsRange('month', '2026-02-01', '2026-02-28')
+    expect(months.map(m => m.month)).toEqual(['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02'])
+    expect(months[0]).toEqual({ month: '2025-09', from: '2025-09-01', to: '2025-09-30' })
+    expect(months.at(-1)).toEqual({ month: '2026-02', from: '2026-02-01', to: '2026-02-28' })
+  })
+
+  it('gives 12 months in year mode', () => {
+    const months = accountMonthsRange('year', '2026-01-01', '2026-12-31')
+    expect(months).toHaveLength(12)
+    expect(months[0]).toEqual({ month: '2026-01', from: '2026-01-01', to: '2026-01-31' })
+    expect(months.at(-1)).toEqual({ month: '2026-12', from: '2026-12-01', to: '2026-12-31' })
+  })
+
+  it('clips the first and last month to a custom range', () => {
+    const months = accountMonthsRange('custom', '2026-03-15', '2026-05-10')
+    expect(months.map(m => m.month)).toEqual(['2026-03', '2026-04', '2026-05'])
+    expect(months[0]).toEqual({ month: '2026-03', from: '2026-03-15', to: '2026-03-31' })
+    expect(months[1]).toEqual({ month: '2026-04', from: '2026-04-01', to: '2026-04-30' })
+    expect(months[2]).toEqual({ month: '2026-05', from: '2026-05-01', to: '2026-05-10' })
+  })
+})
+
+describe('summarizeAccountMonths', () => {
+  const months = [
+    { month: '2026-01', from: '2026-01-01', to: '2026-01-31' },
+    { month: '2026-02', from: '2026-02-01', to: '2026-02-28' },
+  ]
+  const accountInfo = (id: number, archived = false) => ({ id, name: `Konto ${id}`, color: 'lavender', archived })
+  const block = (date: string, minutes: number, accountId: number | null) => ({ date, minutes, accountId })
+
+  it('shares per month sum to 1 including "ohne Konto"', () => {
+    const blocks = [
+      block('2026-01-10', 60, 1),
+      block('2026-01-10', 30, null),
+      block('2026-01-10', 90, 2),
+    ]
+    const accounts = [accountInfo(1), accountInfo(2)]
+    const summary = summarizeAccountMonths(months, blocks, accounts, { includeArchived: true, topCount: 5 })
+    const january = summary.months.find(m => m.month === '2026-01')!
+    const sum = january.parts.reduce((s, p) => s + p.share, 0)
+    expect(sum).toBeCloseTo(1)
+    expect(january.totalMinutes).toBe(180)
+  })
+
+  it('keeps the 5 accounts with the most range minutes as their own segment, merges the rest into "Sonstige"', () => {
+    const blocks = Array.from({ length: 6 }, (_, i) => block('2026-01-10', (6 - i) * 10, i + 1))
+    const accounts = Array.from({ length: 6 }, (_, i) => accountInfo(i + 1))
+    const summary = summarizeAccountMonths(months, blocks, accounts, { includeArchived: true, topCount: 5 })
+    const accountSegments = summary.segments.filter(s => s.kind === 'account')
+    expect(accountSegments).toHaveLength(5)
+    expect(accountSegments.map(s => s.accountId)).toEqual([1, 2, 3, 4, 5])
+    const other = summary.segments.find(s => s.kind === 'other')!
+    expect(other.minutes).toBe(10)
+    expect(summary.segments.map(s => s.key)).toEqual(['account:1', 'account:2', 'account:3', 'account:4', 'account:5', 'other'])
+  })
+
+  it('reports legend totals and shares over the whole range', () => {
+    const blocks = [block('2026-01-10', 60, 1), block('2026-02-10', 60, 1)]
+    const accounts = [accountInfo(1)]
+    const summary = summarizeAccountMonths(months, blocks, accounts, { includeArchived: true, topCount: 5 })
+    const segment = summary.segments.find(s => s.accountId === 1)!
+    expect(segment.minutes).toBe(120)
+    expect(segment.share).toBe(1)
+  })
+
+  it('drops archived accounts from parts, totals, shares and the top 5 when includeArchived is false', () => {
+    const blocks = [block('2026-01-10', 60, 1), block('2026-01-10', 40, 2)]
+    const accounts = [accountInfo(1, true), accountInfo(2)]
+    const excluded = summarizeAccountMonths(months, blocks, accounts, { includeArchived: false, topCount: 5 })
+    expect(excluded.segments.map(s => s.accountId)).toEqual([2])
+    expect(excluded.totalMinutes).toBe(40)
+    const january = excluded.months.find(m => m.month === '2026-01')!
+    expect(january.totalMinutes).toBe(40)
+
+    const included = summarizeAccountMonths(months, blocks, accounts, { includeArchived: true, topCount: 5 })
+    expect(included.segments.map(s => s.accountId)).toEqual([1, 2])
+    expect(included.totalMinutes).toBe(100)
+  })
+
+  it('gives empty months a total of 0 and no parts with minutes', () => {
+    const blocks = [block('2026-01-10', 60, 1)]
+    const accounts = [accountInfo(1)]
+    const summary = summarizeAccountMonths(months, blocks, accounts, { includeArchived: true, topCount: 5 })
+    const february = summary.months.find(m => m.month === '2026-02')!
+    expect(february.totalMinutes).toBe(0)
+    expect(february.parts.every(p => p.minutes === 0)).toBe(true)
   })
 })

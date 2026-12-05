@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { addMonths, addYears, endOfMonth, endOfYear, format, startOfMonth, startOfYear } from 'date-fns'
 import { de } from 'date-fns/locale'
+import AccountMonthsCard from '~/components/statistics/AccountMonthsCard.vue'
 import DaySpanCard from '~/components/statistics/DaySpanCard.vue'
 import StatisticsRange from '~/components/statistics/StatisticsRange.vue'
 import WeekdayCard from '~/components/statistics/WeekdayCard.vue'
@@ -88,6 +89,7 @@ function browse(direction: number) {
       <WorkLocationCard :from="range.from" :to="range.to" />
       <DaySpanCard :from="range.from" :to="range.to" />
       <WeekdayCard :from="range.from" :to="range.to" />
+      <AccountMonthsCard :from="range.from" :to="range.to" :mode="mode" />
     </div>
   </div>
 </template>
