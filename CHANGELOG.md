@@ -2,19 +2,34 @@
 
 ## Unreleased
 
+## v1.7.0 · 2026-12-07
+
 - New "Statistiken" page (`/statistics`) with dashboard-like cards, computed on request: a first card "Arbeitsort" shows the share of booked hours in Homeoffice vs. Büro for a browsable month, year or custom range, with a separate "ohne Angabe" row for workdays booked without a location.
 - The "Arbeitsort" card also shows the average booked hours per day ("Ø/Tag") for Homeoffice and Büro, and a sentence comparing the two averages (or "Noch zu wenige Tage für einen Vergleich." with too little data).
 - A new card "Arbeitszeiten" on `/statistics` shows the typical start and end of the working day for the chosen range (median, snapped to the 15-minute grid) with the usual spread ("meist zwischen …") and the number of counting days, or "Noch zu wenige Tage." / "Windstill …" with too little data.
 - A new card "Wochentage" on `/statistics` shows the booked hours per weekday for the chosen range, one row per weekday (Mo–So) with a bar, the average, the total and the number of counting days; a marker across the bars shows the daily target.
 - A new card "Konten" on `/statistics` shows the share of booked hours per account, month by month: one row per month with a stacked bar (top 5 accounts, "Sonstige" and "ohne Konto") and the month's total, a legend with totals and shares over the whole range, and a switch "Archivierte einbeziehen" to leave out archived accounts.
+- The work location is set with a one-click toggle next to the day button on "Heute" and a compact one per day row on `/week` instead of the "Arbeitsort" select.
+
+## v1.6.0 · 2026-12-03
+
 - Fixed: typing digits into a "Von"/"Bis" time field (block dialog, template dialog, settings) snapped to the 15-minute grid on every keystroke, so typing "1045" briefly showed "10:05". The field now keeps the typed value while focused and snaps on blur or Enter; arrow keys and the clock picker are unchanged.
 - Month closing: the location and holiday badges no longer overlap the Ist/Soll column at normal desktop width; the label moves to its own line below the narrowest widths instead.
 - Fixed: "Von"/"Bis" in the block dialog, the template dialog and "Einstellungen" showed plain minute numbers instead of a time field, because `TimeInput` resolved to the shadcn `Input` through Nuxt's auto-import. The three consumers now import `TimeInput` explicitly.
-- Days can be marked as Homeoffice or Büro for payroll: buttons in the calendar action bar, a one-click toggle next to the day button on "Heute" and a compact one per day row on `/week`, a marker in the calendar and a badge with month totals in the month closing. Adds a migration (`day.location`).
+- Days can be marked as Homeoffice or Büro for payroll: buttons in the calendar action bar, an "Arbeitsort" select on "Heute", a marker in the calendar and a badge with month totals in the month closing. Adds a migration (`day.location`).
+
+## v1.5.0 · 2026-11-24
+
 - Small fixes: Enter in the `[[` picker inserts the first listed result, a new note from a stale `?account=` link no longer fails, `/?dayClosing=1` opens the day closing on a fresh load, pinning no longer changes the note's "Gespeichert" time, the vacation card never shows "−0" and no longer drops identical handed-on rows, account drag and drop on `/accounts` drops in gaps and never leaves a hidden row, and the grip, tag filter and long tag and account names are more accessible.
 - Internal clean-up without visible change: remaining German-era identifiers and keys renamed, duplicated normalizers, note kind lookups and the vacation hand-on rule merged into one definition each, and a vacation test that did not check the allocation order fixed.
 - Notes page reworked: a calmer list grouped by pinned, today, this week and month with kind, account and tag filters (`?account=`), a lighter editor, and references between notes and tasks by typing `[[` (`[[#<id> …]]`, `[[<task key>]]`) with "Verweist auf" / "Erwähnt in" lists and mentions on the task page; long titles are cut off instead of overflowing.
+
+## v1.4.0 · 2026-11-23
+
 - Notes have a kind (Meeting, Problem, Info) with a filter on `/notes`, `nm`/`np`/`ni` quick input (optionally with a task key), and the task page shows its notes grouped by kind and readable in place; the note editor is now a plain text field (the Markdown preview is removed), pinning no longer changes a note's last-changed time, narrow screens show list or editor, and deleting a task keeps its notes on the account. Adds a migration (`note.kind`).
+
+## v1.3.0 · 2026-11-20
+
 - Data refreshes when the tab or window comes back to the foreground (blocks and balance from another tab or device, Today and week page move to the new day after midnight); nothing changes while the server is unreachable, and unsaved input in dialogs and the settings form is kept.
 - Vacation entitlement entries (for example special leave) can have a validity window ("Gültig ab" / "Gültig bis", also across New Year): they are used first, unused days are forfeited after the window and shown as "verfallen", and what is left is handed on to the next year. Adds a migration (`vacation_entitlement.valid_from`, `valid_until`).
 - Accounts can be sorted by drag and drop on `/accounts`; the saved order applies everywhere accounts are listed, including the overview and the month closing (archived accounts last). Adds a migration (`account.sort_order`).
