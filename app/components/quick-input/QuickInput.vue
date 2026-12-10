@@ -21,10 +21,10 @@ watch(candidates, () => {
 })
 
 const feedback = computed(() => {
-  const r = result.value
-  if (r.type === 'error') return { text: r.message, class: 'text-destructive' }
-  if (r.type === 'search') return { text: `Dauer oder Präfix voranstellen, z. B. „1h ${r.text}“ oder „t ${r.text}“ – suchen mit Strg+K`, class: 'text-muted-foreground' }
-  if (preview.value) return { text: `${preview.value.text}${preview.value.note ? ` · „${preview.value.note}“` : ''}`, class: '' }
+  const current = result.value
+  if (current.type === 'error') return { text: current.message, note: null, class: 'text-destructive' }
+  if (current.type === 'search') return { text: `Dauer oder Präfix voranstellen, z. B. „1h ${current.text}“ oder „t ${current.text}“ – suchen mit Strg+K`, note: null, class: 'text-muted-foreground' }
+  if (preview.value) return { text: preview.value.text, note: preview.value.note ? ` · „${preview.value.note}“` : null, class: '' }
   return null
 })
 
@@ -94,15 +94,15 @@ function escape() {
           @open-auto-focus.prevent
           @close-auto-focus.prevent
         >
-          <Command id="quick-input-candidates">
-            <CommandList>
+          <Command>
+            <CommandList id="quick-input-candidates">
               <CommandGroup>
                 <CommandItem
                   v-for="(candidate, index) in candidates"
                   :id="`quick-input-candidate-${index}`"
                   :key="index"
                   :value="`candidate-${index}`"
-                  :class="{ 'bg-muted text-foreground': index === highlightedIndex }"
+                  :class="index === highlightedIndex ? 'bg-muted text-foreground' : 'data-highlighted:bg-transparent data-highlighted:text-popover-foreground'"
                   :title="assignmentText(candidate)"
                   @select="chooseCandidate(candidate)"
                   @pointermove="highlightedIndex = index"
@@ -120,8 +120,8 @@ function escape() {
       <slot />
     </div>
 
-    <p class="h-5 truncate text-[13px] leading-5" :class="feedback?.class" :title="feedback?.text">
-      {{ feedback?.text }}
+    <p class="h-5 truncate text-[13px] leading-5" :class="feedback?.class" :title="feedback ? `${feedback.text}${feedback.note ?? ''}` : undefined">
+      {{ feedback?.text }}<span v-if="feedback?.note" class="text-muted-foreground">{{ feedback.note }}</span>
     </p>
   </div>
 </template>
