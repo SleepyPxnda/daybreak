@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Quick input no longer shifts the timeline: the preview, an error or the search hint always sit in one reserved line below the input, and several matches now open a popover with the candidates (account colour, task key, title) instead of a row of buttons; arrow keys move the highlight, Enter books the highlighted candidate, Esc closes the popover first and clears the input on a second press.
+
 ## v1.7.0 · 2026-12-07
 
 - New "Statistiken" page (`/statistics`) with dashboard-like cards, computed on request: a first card "Arbeitsort" shows the share of booked hours in Homeoffice vs. Büro for a browsable month, year or custom range, with a separate "ohne Angabe" row for workdays booked without a location.

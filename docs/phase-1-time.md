@@ -41,7 +41,7 @@ Accounts & tasks, timeline, quick input for time, hours balance, day closing, re
 | `p 30m` | break |
 | `plan 5h PROJ-123 morgen` | planned for tomorrow (`mo`…`so`, `heute`, `gestern`, `übermorgen`, `2026-10-01`) |
 
-Durations: `2h`, `1.5h`, `1,5h`, `1h30`, `45m`, `90m`, `30min`. Time ranges: `9:00-10:30`, `9-10`. Live preview below the line, Enter confirms, Esc clears. Several matches → selection buttons.
+Durations: `2h`, `1.5h`, `1,5h`, `1h30`, `45m`, `90m`, `30min`. Time ranges: `9:00-10:30`, `9-10`. A reserved line below the input always shows the live preview, an error or the search hint, never shifting the timeline; Enter confirms, Esc clears. Several matches → a popover below the input lists every candidate (account colour, task key, title); arrow keys move the highlight, Enter books the highlighted one, a first Esc closes the popover and keeps the text, a second Esc clears.
 
 ### Day closing & "Wie gestern"
 - **Day closing** (sheet): gap to the target, adopt planned blocks one by one or all ("übernehmen" → booked), quick booking: enter a duration (prefilled with the gap) and click the chip of a recently booked task/account.
