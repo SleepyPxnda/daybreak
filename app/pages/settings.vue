@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight, CircleAlert, Plus, Trash2 } from '@lucide/vue'
+import { format } from 'date-fns'
+import { de } from 'date-fns/locale'
 import { toast } from 'vue-sonner'
 import type { Settings } from '#shared/utils/settings'
 import { FEDERAL_STATES } from '#shared/utils/settings'
@@ -10,6 +12,8 @@ useHead({ title: 'Einstellungen · daybreak' })
 
 const { data: settings } = await useSettings()
 const { data: templates } = await useFetch('/api/templates', { key: 'templates', default: () => [] })
+const { data: accounts } = useAccounts()
+const activeAccounts = computed(() => accounts.value.filter(a => a.status === 'active'))
 
 // Form state (hours instead of minutes where more readable)
 const form = reactive({
@@ -104,6 +108,45 @@ async function save() {
     if (settings.value) copyStoredSettingsIntoForm(settings.value)
     toast.success('Einstellungen gespeichert')
   }
+}
+
+// --- Calendar (ICS) --------------------------------------------------------
+const calendarUrlEditing = ref(false)
+const calendarUrlInput = ref('')
+const calendarAccountId = ref<number | null>(null)
+
+watch(settings, (stored) => {
+  if (!stored) return
+  calendarAccountId.value = stored.calendarAccountId
+}, { immediate: true })
+
+const calendarFetchedAtText = computed(() => {
+  const fetchedAt = settings.value?.calendarFetchedAt
+  return fetchedAt ? format(new Date(fetchedAt), 'd.M. HH:mm', { locale: de }) : null
+})
+
+async function calendarSave() {
+  const body: Record<string, unknown> = { calendarAccountId: calendarAccountId.value }
+  if (!settings.value?.calendarUrlSet || calendarUrlEditing.value) {
+    if (!calendarUrlInput.value.trim()) return toast.error('Kalender-URL fehlt')
+    body.calendarUrl = calendarUrlInput.value.trim()
+  }
+  const ok = await runAction(() => api('/api/settings', { method: 'PUT', body }), ['settings', 'day-blocks', 'week-blocks'])
+  if (ok) {
+    calendarUrlEditing.value = false
+    calendarUrlInput.value = ''
+    toast.success('Kalender gespeichert')
+  }
+}
+
+async function calendarRemove() {
+  const ok = await runAction(() => api('/api/settings', { method: 'PUT', body: { calendarUrl: null } }), ['settings', 'day-blocks', 'week-blocks'])
+  if (ok) toast.success('Kalender-URL entfernt')
+}
+
+async function calendarRefresh() {
+  const ok = await runAction(() => api('/api/calendar/refresh', { method: 'POST' }), ['settings', 'day-blocks', 'week-blocks'])
+  if (ok) toast.success('Kalender abgerufen')
 }
 
 const templateDialog = ref(false)
@@ -276,6 +319,67 @@ const archiveOpen = ref(false)
           </Button>
         </div>
       </form>
+    </Card>
+
+    <Card class="gap-0 py-0">
+      <CardHeader class="min-h-[52px]">
+        <CardTitle class="text-[17px]">
+          Kalender
+        </CardTitle>
+      </CardHeader>
+      <section class="grid grid-cols-[minmax(0,220px)_minmax(0,1fr)] gap-x-8 gap-y-4 px-4 py-5 max-md:grid-cols-1">
+        <div>
+          <h2 class="text-sm font-medium">
+            Kalender-URL (ICS)
+          </h2>
+          <p class="mt-0.5 text-sm text-muted-foreground">
+            Termine aus einem veröffentlichten Kalender (Outlook) werden alle 15 Minuten als geplante Blöcke übernommen.
+          </p>
+        </div>
+        <div class="grid gap-4">
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="grid gap-1">
+              <Label for="calendar-url" class="text-xs font-normal text-muted-foreground">Kalender-URL (ICS)</Label>
+              <div v-if="settings?.calendarUrlSet && !calendarUrlEditing" class="flex items-center gap-2">
+                <Input id="calendar-url" model-value="hinterlegt" disabled class="h-9 w-64 rounded-md font-mono" />
+                <Button size="sm" variant="outline" @click="calendarUrlEditing = true">
+                  Ändern
+                </Button>
+                <Button size="sm" variant="outline" @click="calendarRemove">
+                  Entfernen
+                </Button>
+              </div>
+              <Input v-else id="calendar-url" v-model="calendarUrlInput" placeholder="https://… oder webcal://…" class="h-9 w-64 rounded-md font-mono" />
+            </div>
+            <div class="grid gap-1">
+              <Label class="text-xs font-normal text-muted-foreground">Konto für Termine</Label>
+              <Select :model-value="calendarAccountId ? String(calendarAccountId) : undefined" @update:model-value="v => calendarAccountId = v ? Number(v) : null">
+                <SelectTrigger class="w-48 rounded-md data-[size=default]:h-9" aria-label="Konto für Termine">
+                  <SelectValue placeholder="Konto wählen" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="a in activeAccounts" :key="a.id" :value="String(a.id)">
+                    {{ a.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button size="sm" variant="outline" :disabled="!settings?.calendarUrlSet" @click="calendarRefresh">
+              Jetzt abrufen
+            </Button>
+            <Button size="sm" @click="calendarSave">
+              Speichern
+            </Button>
+          </div>
+          <p v-if="settings?.calendarError" class="flex items-start gap-2 rounded-xl border bg-error-subtle px-4 py-2.5 text-sm">
+            <CircleAlert class="mt-0.5 size-4 shrink-0 text-destructive" />
+            <span class="text-destructive">{{ settings.calendarError }}</span>
+          </p>
+          <p v-else-if="calendarFetchedAtText" class="text-sm text-muted-foreground">
+            Zuletzt abgerufen: {{ calendarFetchedAtText }} · {{ settings?.calendarEventCount ?? 0 }} Termine
+          </p>
+        </div>
+      </section>
     </Card>
 
     <Card class="gap-0 py-0">

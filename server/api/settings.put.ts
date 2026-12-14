@@ -9,6 +9,10 @@ const schema = settingsSchema.partial()
 
 export default defineEventHandler(async (event) => {
   const { calendarUrl, ...part } = await readValidatedBody(event, schema.parse)
+  if (calendarUrl) {
+    const resolvedAccountId = part.calendarAccountId ?? (await loadSettings()).calendarAccountId
+    if (!resolvedAccountId) throw createError({ statusCode: 400, statusMessage: 'Konto für Termine fehlt' })
+  }
   if (calendarUrl !== undefined) {
     await saveCalendarUrl(calendarUrl)
     if (calendarUrl === null) await removeCalendarBlocks()

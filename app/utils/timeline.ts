@@ -12,11 +12,23 @@ export interface TimelineBlock {
   accountId: number | null
   note: string | null
   templateId: number | null
+  calendarKey: string | null
+  calendarDetached: boolean
   taskKey: string | null
   taskTitle: string | null
   accountName: string | null
   accountColor: string | null
   templateName: string | null
+}
+
+/** A calendar event not placed on the timeline because the slot was occupied (notice dialog). */
+export interface CalendarConflict {
+  key: string
+  date: string
+  start: number
+  end: number
+  title: string
+  occupiedBy: string
 }
 
 /**

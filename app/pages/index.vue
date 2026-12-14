@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ClipboardCheck, Copy, TriangleAlert } from '
 import { toast } from 'vue-sonner'
 import DayTimeline from '~/components/timeline/DayTimeline.vue'
 import BlockDialog from '~/components/timeline/BlockDialog.vue'
+import CalendarConflictsDialog from '~/components/timeline/CalendarConflictsDialog.vue'
 import QuickInput from '~/components/quick-input/QuickInput.vue'
 import DaySetting from '~/components/widgets/DaySetting.vue'
 import WorkLocationToggle from '~/components/widgets/WorkLocationToggle.vue'
@@ -24,7 +25,8 @@ const isToday = computed(() => date.value === todayDate.value)
 useHead({ title: () => `${isToday.value ? 'Heute' : format(toDate(date.value), 'EEE d. MMM', { locale: de })} · daybreak` })
 
 const { data: settings } = useSettings()
-const { blocks, conflicts, info } = useDay(date)
+const { blocks, conflicts, calendarConflicts, info } = useDay(date)
+const calendarConflictsDialog = ref(false)
 
 const from = computed(() => settings.value?.timelineFrom ?? 420)
 const to = computed(() => settings.value?.timelineTo ?? 1140)
@@ -120,15 +122,27 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
       />
     </div>
 
-    <div v-if="conflicts.length" class="flex flex-wrap gap-3">
+    <div v-if="conflicts.length || calendarConflicts.length" class="flex flex-wrap gap-3">
       <NextVacation presentation="banner" class="flex-[1_1_420px]" />
-      <div class="flex items-center gap-2.5 rounded-xl border bg-warning-subtle px-4 py-2.5 text-sm">
+      <div v-if="conflicts.length" class="flex items-center gap-2.5 rounded-xl border bg-warning-subtle px-4 py-2.5 text-sm">
         <TriangleAlert class="size-[18px] shrink-0 text-warning" />
         <span>
           <span class="font-semibold text-warning">{{ conflicts.length }} wiederkehrende{{ conflicts.length === 1 ? 'r Block' : ' Blöcke' }}</span>
           nicht eingetragen – Zeitraum belegt
         </span>
       </div>
+      <button
+        v-if="calendarConflicts.length"
+        type="button"
+        class="flex items-center gap-2.5 rounded-xl border bg-warning-subtle px-4 py-2.5 text-sm"
+        @click="calendarConflictsDialog = true"
+      >
+        <TriangleAlert class="size-[18px] shrink-0 text-warning" />
+        <span>
+          <span class="font-semibold text-warning">{{ calendarConflicts.length }} Kalendertermin{{ calendarConflicts.length === 1 ? '' : 'e' }}</span>
+          nicht eingetragen – Zeitraum belegt
+        </span>
+      </button>
     </div>
     <NextVacation v-else presentation="banner" />
 
@@ -171,6 +185,7 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
 
     <BlockDialog v-model:open="blockDialog" :block="editedBlock" :draft="draft" />
     <TemplateDialog v-model:open="templateDialog" :template="templateDraft" />
+    <CalendarConflictsDialog v-model:open="calendarConflictsDialog" :conflicts="calendarConflicts" />
     <DayClosingSheet v-model:open="closing" :date="date" :blocks="blocks" :target="target" />
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Minus, Plus, RotateCcw } from '@lucide/vue'
+import { CalendarDays, Minus, Plus, RotateCcw } from '@lucide/vue'
 import { cn } from '@/lib/utils'
 import type { TimeRange } from '#shared/utils/blocks'
 import { findOverlap } from '#shared/utils/blocks'
@@ -285,6 +285,7 @@ function position(range: TimeRange) {
               @contextmenu="openMenu"
             >
               <span class="absolute inset-y-0 left-0 w-2 cursor-ew-resize" />
+              <CalendarDays v-if="b.calendarKey" class="absolute top-1 right-1 size-3 opacity-70" />
               <span class="truncate text-xs leading-4 font-semibold">{{ blockTitle(b) }}</span>
               <span class="truncate font-mono text-[11px] leading-4 text-muted-foreground">{{ formatTime(b.start) }}–{{ formatTime(b.end) }}</span>
               <span class="absolute inset-y-0 right-0 w-2 cursor-ew-resize" />
