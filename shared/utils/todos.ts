@@ -10,17 +10,35 @@ export const TODO_KINDS: { kind: TodoKind, title: string, singular: string }[] =
   { kind: 'waiting_for', title: 'Warten auf', singular: 'Warten auf' },
 ]
 
+/** Reminder horizon: near-term ("Zeitnah") or long-term ("Langfristig"); null for waiting-for. */
+export type TodoHorizon = 'near' | 'long'
+
+/** A long-term reminder counts as near-term from this many days before its due date. */
+export const LONG_TERM_LEAD_DAYS = 7
+
 /** Default interval for "followed up" */
 export const FOLLOW_UP_WORKDAYS = 3
 
 export interface TodoBasis {
   id: number
   kind: TodoKind
+  horizon?: TodoHorizon | null
   sortOrder: number
   followUpDate?: IsoDate | null
   dueDate?: IsoDate | null
   doneAt?: string | null
   createdAt: string
+}
+
+/**
+ * The horizon a reminder is shown under: a stored long-term reminder counts as near-term
+ * once its due date is at most `LONG_TERM_LEAD_DAYS` away, even when overdue. Waiting-for
+ * items (no stored horizon) have none.
+ */
+export function effectiveHorizon(todo: Pick<TodoBasis, 'horizon' | 'dueDate'>, today: IsoDate): TodoHorizon | null {
+  if (todo.horizon !== 'long') return todo.horizon ?? null
+  if (!todo.dueDate) return 'long'
+  return addDays(todo.dueDate, -LONG_TERM_LEAD_DAYS) <= today ? 'near' : 'long'
 }
 
 /** Next day that lies `workdayCount` regular workdays (excluding weekends/holidays) after the given date. */

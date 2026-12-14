@@ -5,8 +5,8 @@ import TodoList from '~/components/todos/TodoList.vue'
 
 // Today cards: open reminders, waiting-for items.
 // Shows all open waiting-for items, with due ones highlighted and on top.
-const { byKind } = useOpenTodos()
-const reminder = byKind('reminder')
+const { byKind, byHorizon } = useOpenTodos()
+const reminder = byHorizon('near')
 const waitingFor = byKind('waiting_for')
 const countDue = computed(() => waitingFor.value.filter(t => isDue(t, today())).length)
 </script>

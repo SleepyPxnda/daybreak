@@ -157,12 +157,20 @@ describe('parseQuickInput - examples', () => {
 })
 
 describe('parseQuickInput - reminder, waiting-for', () => {
-  it('t renew certificate -> reminder', () => {
-    expect(parse('t Zertifikat verlängern')).toEqual({ type: 'todo', todoKind: 'reminder', text: 'Zertifikat verlängern' })
+  it('t renew certificate -> near-term reminder', () => {
+    expect(parse('t Zertifikat verlängern')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', text: 'Zertifikat verlängern' })
+  })
+
+  it('tl renew certificate -> long-term reminder', () => {
+    expect(parse('tl Steuer machen')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'long', text: 'Steuer machen' })
   })
 
   it('t ... bis fr -> reminder with due date', () => {
-    expect(parse('t Zertifikat verlängern bis fr')).toEqual({ type: 'todo', todoKind: 'reminder', text: 'Zertifikat verlängern', cutoffDate: '2026-10-02' })
+    expect(parse('t Zertifikat verlängern bis fr')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', text: 'Zertifikat verlängern', cutoffDate: '2026-10-02' })
+  })
+
+  it('tl ... bis fr -> long-term reminder with due date', () => {
+    expect(parse('tl Steuer machen bis fr')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'long', text: 'Steuer machen', cutoffDate: '2026-10-02' })
   })
 
   it('w Tim: PR-Review Login -> waiting-for with who', () => {
@@ -188,11 +196,13 @@ describe('parseQuickInput - reminder, waiting-for', () => {
 
   it('prefix without text -> error', () => {
     expect(parse('t')).toMatchObject({ type: 'error' })
+    expect(parse('tl')).toMatchObject({ type: 'error' })
     expect(parse('w Tim:')).toMatchObject({ type: 'error' })
   })
 
   it('prefix is case-insensitive', () => {
-    expect(parse('T Merker')).toMatchObject({ type: 'todo', todoKind: 'reminder' })
+    expect(parse('T Merker')).toMatchObject({ type: 'todo', todoKind: 'reminder', horizon: 'near' })
+    expect(parse('TL Merker')).toMatchObject({ type: 'todo', todoKind: 'reminder', horizon: 'long' })
   })
 })
 

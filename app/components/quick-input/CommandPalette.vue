@@ -121,7 +121,7 @@ function interceptEnter(e: KeyboardEvent) {
           v-model="text"
           auto-focus
           :disabled="running"
-          placeholder="t Merker · w Tim: PR-Review · n Notiz · 2h Aufgabe · suchen …"
+          placeholder="t Merker · tl Langzeit-Merker · w Tim: PR-Review · n Notiz · 2h Aufgabe · suchen …"
           class="w-full bg-transparent font-mono text-sm outline-hidden placeholder:text-muted-foreground"
         />
       </div>
