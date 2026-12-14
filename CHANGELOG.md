@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Removed daily topics: the `d …` reminder kind is gone. A data migration turns every existing daily topic into a reminder (open ones appended after existing open reminders, done ones keep their done date); the "Merker" page now shows two lists (reminders, waiting for) instead of three.
+- Reminders now split into near-term ("Zeitnah") and long-term ("Langfristig"): `tl …` creates a long-term reminder (`t …` stays near-term), a long-term reminder counts as near-term from 7 days before its due date, `/todos` shows both as separate lists next to "Warten auf" with a move button per row, and "Heute" counts only near-term reminders in the "Merker" card. A migration sets every existing reminder to near-term.
 
 ## v1.8.0 · 2026-12-14
 
