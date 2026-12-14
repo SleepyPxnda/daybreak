@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { todo } from '../../db/schema'
 import { db } from '../../db/client'
@@ -16,7 +16,6 @@ export default defineEventHandler(async (event) => {
 
   const kind = data.kind ?? previous.kind
   const values: Record<string, unknown> = cleanTodo(kind, data)
-  // On a change of kind, carry over fields the request did not touch so they are cleared/kept for the new kind
   if (data.kind && data.kind !== previous.kind) {
     const carryover: Partial<z.infer<typeof todoFields>> = {}
     if (data.person === undefined) carryover.person = previous.person
@@ -25,11 +24,14 @@ export default defineEventHandler(async (event) => {
     if (data.horizon === undefined) carryover.horizon = previous.horizon
     Object.assign(values, cleanTodo(kind, carryover))
   }
-  if (kind === 'reminder' && !values.horizon && !previous.horizon) values.horizon = 'near'
+  if (kind === 'reminder') {
+    if (data.horizon === null) throw createError({ statusCode: 400, statusMessage: 'Horizont fehlt' })
+    values.horizon ??= previous.horizon ?? 'near'
+  }
 
-  if (kind === 'reminder' && values.horizon !== undefined && values.horizon !== previous.horizon) {
+  if (kind === 'reminder' && values.horizon !== previous.horizon) {
     const [{ max } = { max: null }] = await db.select({ max: sql<number | null>`max(${todo.sortOrder})` })
-      .from(todo).where(and(eq(todo.kind, 'reminder'), eq(todo.horizon, values.horizon as 'near' | 'long')))
+      .from(todo).where(eq(todo.kind, 'reminder'))
     values.sortOrder = (max ?? -1) + 1
   }
 

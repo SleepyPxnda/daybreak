@@ -89,7 +89,6 @@ export const confirmedOnTypeChange = sql`CASE WHEN ${day.type} = excluded.type T
 export const todo = sqliteTable('todo', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   kind: text('kind', { enum: ['reminder', 'waiting_for'] }).notNull(),
-  /** Reminder only: near-term or long-term - null for waiting-for */
   horizon: text('horizon', { enum: ['near', 'long'] }),
   text: text('text').notNull(),
   person: text('person'),

@@ -54,7 +54,6 @@ export interface QuickInputBlock {
 export interface QuickInputTodo {
   type: 'todo'
   todoKind: TodoKind
-  /** Reminder only: near-term or long-term, from the `t`/`tl` prefix */
   horizon?: TodoHorizon
   text: string
   /** Waiting-for only: text before the first ":" */

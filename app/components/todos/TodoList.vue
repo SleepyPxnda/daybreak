@@ -11,7 +11,6 @@ import TodoDialog from './TodoDialog.vue'
 
 const props = defineProps<{
   kind: TodoKind
-  /** Reminder only: which horizon this list adds to and moves away from */
   horizon?: TodoHorizon
   todos: TodoRow[]
   /** Compact (today page side column): no sorting and no input field */
@@ -105,7 +104,7 @@ async function moveHorizon(t: TodoRow) {
   if (!t.horizon) return
   const target = t.horizon === 'near' ? 'long' : 'near'
   const ok = await runAction(() => api(`/api/todos/${t.id}`, { method: 'PATCH', body: { horizon: target } }), TODO_KEYS)
-  if (ok) toast.success(HORIZON_MOVE_LABEL[t.horizon])
+  if (ok) toast.success(`${HORIZON_MOVE_LABEL[t.horizon]} verschoben`)
 }
 
 const dialog = ref(false)

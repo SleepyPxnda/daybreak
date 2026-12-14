@@ -21,7 +21,7 @@ export const todoCreateSchema = todoFields.partial().required({ kind: true, text
 export function cleanTodo<T extends Partial<z.infer<typeof todoFields>>>(kind: string, data: T): T {
   const clean = { ...data }
   if (kind !== 'waiting_for') {
-    if ('wer' in clean) clean.person = null
+    if ('person' in clean) clean.person = null
     if ('followUpDate' in clean) clean.followUpDate = null
   }
   if (kind !== 'reminder') {

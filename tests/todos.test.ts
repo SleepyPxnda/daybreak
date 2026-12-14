@@ -56,9 +56,9 @@ describe('effectiveHorizon', () => {
   })
 
   it('long with a due date counts as near from 7 days before, also overdue', () => {
-    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-10-06' }, '2026-09-28')).toBe('long') // 8 days ahead
-    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-10-05' }, '2026-09-28')).toBe('near') // 7 days ahead
-    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-09-01' }, '2026-09-28')).toBe('near') // overdue
+    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-10-06' }, '2026-09-28')).toBe('long')
+    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-10-05' }, '2026-09-28')).toBe('near')
+    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-09-01' }, '2026-09-28')).toBe('near')
   })
 
   it('waiting-for (no horizon) has none', () => {
