@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed daily topics: the `d …` reminder kind is gone. A data migration turns every existing daily topic into a reminder (open ones appended after existing open reminders, done ones keep their done date); the "Merker" page now shows two lists (reminders, waiting for) instead of three.
+
 ## v1.8.0 · 2026-12-14
 
 - Quick input no longer shifts the timeline: the preview, an error or the search hint always sit in one reserved line below the input, and several matches now open a popover with the candidates (account colour, task key, title) instead of a row of buttons; arrow keys move the highlight, Enter books the highlighted candidate, Esc closes the popover first and clears the input on a second press.
