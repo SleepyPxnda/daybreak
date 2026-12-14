@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Meetings from a published calendar (ICS link, e.g. Outlook) now show up on the timeline: a new "Kalender" section in settings takes the URL and an account for unmatched meetings, and upcoming events become planned blocks (recognisable by a small calendar icon) that follow the event when it moves and are removed when it is cancelled; events that would overlap an existing block are listed in a conflicts dialog instead of being dropped.
+
 ## v1.8.0 · 2026-12-14
 
 - Quick input no longer shifts the timeline: the preview, an error or the search hint always sit in one reserved line below the input, and several matches now open a popover with the candidates (account colour, task key, title) instead of a row of buttons; arrow keys move the highlight, Enter books the highlighted candidate, Esc closes the popover first and clears the input on a second press.
