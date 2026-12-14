@@ -280,13 +280,15 @@ function position(range: TimeRange) {
               class="absolute flex cursor-grab flex-col justify-center overflow-hidden rounded-[6px] px-2 active:cursor-grabbing"
               :class="[compact ? 'inset-y-1.5' : 'inset-y-2', blockCssClasses(b)]"
               :style="blockStyle(b)"
-              :title="`${blockTitle(b)}${b.templateName ? ` (${b.taskTitle ?? b.accountName})` : ''} · ${formatTime(b.start)}–${formatTime(b.end)}${b.note ? ` · ${b.note}` : ''}`"
+              :title="`${blockTitle(b)}${b.templateName || b.calendarKey ? ` (${b.taskTitle ?? b.accountName})` : ''} · ${formatTime(b.start)}–${formatTime(b.end)}${b.note && !b.calendarKey ? ` · ${b.note}` : ''}`"
               @pointerdown="blockPointerDown($event, b)"
               @contextmenu="openMenu"
             >
               <span class="absolute inset-y-0 left-0 w-2 cursor-ew-resize" />
-              <CalendarDays v-if="b.calendarKey" class="absolute top-1 right-1 size-3 opacity-70" />
-              <span class="truncate text-xs leading-4 font-semibold">{{ blockTitle(b) }}</span>
+              <span class="flex min-w-0 items-center gap-1">
+                <CalendarDays v-if="b.calendarKey" class="size-3 shrink-0 opacity-70" />
+                <span class="truncate text-xs leading-4 font-semibold">{{ blockTitle(b) }}</span>
+              </span>
               <span class="truncate font-mono text-[11px] leading-4 text-muted-foreground">{{ formatTime(b.start) }}–{{ formatTime(b.end) }}</span>
               <span class="absolute inset-y-0 right-0 w-2 cursor-ew-resize" />
             </div>

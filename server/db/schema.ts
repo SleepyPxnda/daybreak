@@ -75,7 +75,7 @@ export const block = sqliteTable('block', {
 ])
 
 export const calendarEvent = sqliteTable('calendar_event', {
-  /** UID|RECURRENCE-ID or UID|DTSTART for a single occurrence */
+  /** UID|RECURRENCE-ID, or UID for a non-recurring event */
   key: text('key').primaryKey(),
   date: text('date').notNull(),
   start: integer('start').notNull(),

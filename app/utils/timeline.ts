@@ -33,11 +33,12 @@ export interface CalendarConflict {
 
 /**
  * Task title (or key + title), otherwise account name; breaks are titled "Pause".
- * Appointments of named recurring blocks show the template name (e.g. "Daily").
+ * Appointments of named recurring blocks show the template name (e.g. "Daily"), calendar blocks the event title.
  */
-export function blockTitle(b: Pick<TimelineBlock, 'kind' | 'taskKey' | 'taskTitle' | 'accountName' | 'templateName'>): string {
+export function blockTitle(b: Pick<TimelineBlock, 'kind' | 'taskKey' | 'taskTitle' | 'accountName' | 'templateName' | 'calendarKey' | 'note'>): string {
   if (b.kind === 'break') return 'Pause'
   if (b.templateName) return b.templateName
+  if (b.calendarKey && b.note) return b.note
   if (b.taskTitle) return b.taskKey ? `${b.taskKey} ${b.taskTitle}` : b.taskTitle
   return b.accountName ?? '–'
 }

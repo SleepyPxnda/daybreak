@@ -12,7 +12,14 @@ describe('expandEvents', () => {
   it('converts a single TZID event to Berlin minutes, rounded to the 15-minute grid', () => {
     const events = expandEvents(fixture('calendar-single.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin')
     expect(events).toEqual([
-      { key: 'single-1@test|2026-06-02T09:05:00', date: '2026-06-02', start: 540, end: 600, title: 'Sync mit Apollo' },
+      { key: 'single-1@test', date: '2026-06-02', start: 540, end: 600, title: 'Sync mit Apollo' },
+    ])
+  })
+
+  it('keeps the key of a non-recurring event when its time changes', () => {
+    const moved = fixture('calendar-single.ics').replace('20260602T090500', '20260603T140000').replace('20260602T100500', '20260603T150000')
+    expect(expandEvents(moved, '2026-06-01', '2026-06-14', 'Europe/Berlin')).toEqual([
+      { key: 'single-1@test', date: '2026-06-03', start: 840, end: 900, title: 'Sync mit Apollo' },
     ])
   })
 
@@ -30,14 +37,46 @@ describe('expandEvents', () => {
   it('skips all-day events, cuts a midnight-spanning event at the day end, enforces a minimum 15 minutes', () => {
     const events = expandEvents(fixture('calendar-all-day-and-midnight.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin')
     expect(events).toEqual([
-      { key: 'midnight-1@test|2026-06-02T23:00:00', date: '2026-06-02', start: 1380, end: 1440, title: 'Über Mitternacht' },
-      { key: 'rounding-1@test|2026-06-02T09:05:00', date: '2026-06-02', start: 540, end: 555, title: 'Sehr kurz' },
+      { key: 'midnight-1@test', date: '2026-06-02', start: 1380, end: 1440, title: 'Über Mitternacht' },
+      { key: 'rounding-1@test', date: '2026-06-02', start: 540, end: 555, title: 'Sehr kurz' },
     ])
   })
 
   it('is limited to the given range', () => {
     const events = expandEvents(fixture('calendar-recurring.ics'), '2026-06-04', '2026-06-04', 'Europe/Berlin')
     expect(events.map(e => e.date)).toEqual(['2026-06-04'])
+  })
+
+  it('converts UTC times and an IANA TZID without VTIMEZONE to Berlin, independent of the process time zone', () => {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:utc-1@test',
+      'DTSTART:20260602T070000Z',
+      'DTEND:20260602T080000Z',
+      'SUMMARY:UTC',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:new-york-1@test',
+      'DTSTART;TZID=America/New_York:20260602T090000',
+      'DTEND;TZID=America/New_York:20260602T093000',
+      'SUMMARY:New York',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:floating-1@test',
+      'DTSTART:20260602T110000',
+      'DTEND:20260602T113000',
+      'SUMMARY:Floating',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n')
+    const events = expandEvents(ics, '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    expect(events.map(e => ({ title: e.title, date: e.date, start: e.start, end: e.end }))).toEqual([
+      { title: 'UTC', date: '2026-06-02', start: 540, end: 600 },
+      { title: 'New York', date: '2026-06-02', start: 900, end: 930 },
+      { title: 'Floating', date: '2026-06-02', start: 660, end: 690 },
+    ])
   })
 })
 
@@ -98,7 +137,7 @@ describe('placeCalendarEvents', () => {
     const events = [{ key: 'a', date: today, start: 600, end: 660, title: 'Neuer Titel' }]
     const existing = [block({ id: 1, date: today, start: 540, end: 600, calendarKey: 'a', note: 'Alter Titel' })]
     const result = placeCalendarEvents({ events, existing, exceptions: new Set(), today })
-    expect(result.update).toEqual([{ id: 1, start: 600, end: 660, title: 'Neuer Titel' }])
+    expect(result.update).toEqual([{ id: 1, date: today, start: 600, end: 660, title: 'Neuer Titel' }])
     expect(result.remove).toEqual([])
   })
 
@@ -141,6 +180,39 @@ describe('placeCalendarEvents', () => {
     const existing = [block({ id: 1, date: '2026-05-31', start: 600, end: 660, calendarKey: 'old' })]
     const result = placeCalendarEvents({ events, existing, exceptions: new Set(), today })
     expect(result).toEqual({ create: [], update: [], remove: [], conflicts: [] })
+  })
+
+  it('follows an event moved to another day and frees the old slot', () => {
+    const events = [
+      { key: 'a', date: '2026-06-02', start: 540, end: 600, title: 'Meeting' },
+      { key: 'b', date: today, start: 540, end: 600, title: 'Neu' },
+    ]
+    const existing = [block({ id: 1, date: today, start: 540, end: 600, calendarKey: 'a', note: 'Meeting' })]
+    const result = placeCalendarEvents({ events, existing, exceptions: new Set(), today })
+    expect(result.update).toEqual([{ id: 1, date: '2026-06-02', start: 540, end: 600, title: 'Meeting' }])
+    expect(result.create.map(e => e.key)).toEqual(['b'])
+    expect(result.conflicts).toEqual([])
+  })
+
+  it('a block removed in the same pass frees its slot for another event', () => {
+    const events = [{ key: 'new', date: today, start: 540, end: 600, title: 'Neu' }]
+    const existing = [block({ id: 1, date: today, start: 540, end: 600, calendarKey: 'cancelled' })]
+    const result = placeCalendarEvents({ events, existing, exceptions: new Set(), today })
+    expect(result.remove).toEqual([1])
+    expect(result.create).toEqual(events)
+    expect(result.conflicts).toEqual([])
+  })
+
+  it('without any events (URL removed) removes only planned, not detached calendar blocks', () => {
+    const existing = [
+      block({ id: 1, date: today, start: 540, end: 600, calendarKey: 'a' }),
+      block({ id: 2, date: today, start: 600, end: 660, calendarKey: 'b', status: 'booked' }),
+      block({ id: 3, date: today, start: 660, end: 720, calendarKey: 'c', calendarDetached: true }),
+      block({ id: 4, date: today, start: 720, end: 780 }),
+      block({ id: 5, date: '2026-05-31', start: 540, end: 600, calendarKey: 'd' }),
+    ]
+    const result = placeCalendarEvents({ events: [], existing, exceptions: new Set(), today })
+    expect(result.remove).toEqual([1])
   })
 })
 

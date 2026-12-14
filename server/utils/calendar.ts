@@ -21,6 +21,7 @@ export async function saveCalendarUrl(url: string | null): Promise<void> {
   if (url === null) {
     await db.delete(settingsTable).where(eq(settingsTable.key, CALENDAR_URL_KEY))
     await db.delete(calendarEvent)
+    await saveSettings({ calendarFetchedAt: null, calendarEventCount: null, calendarError: null })
     return
   }
   await db.insert(settingsTable).values({ key: CALENDAR_URL_KEY, value: url })
@@ -29,21 +30,36 @@ export async function saveCalendarUrl(url: string | null): Promise<void> {
 
 /** AC8: removing the URL stops fetching and removes all still planned, not detached calendar blocks from today on. */
 export async function removeCalendarBlocks(): Promise<void> {
-  await db.delete(block).where(and(
-    gte(block.date, today()),
-    eq(block.status, 'planned'),
-    eq(block.calendarDetached, false),
-    isNotNull(block.calendarKey),
-  ))
+  const existing = await db.select({
+    id: block.id,
+    date: block.date,
+    start: block.start,
+    end: block.end,
+    calendarKey: block.calendarKey,
+    calendarDetached: block.calendarDetached,
+    status: block.status,
+  }).from(block).where(and(gte(block.date, today()), isNotNull(block.calendarKey)))
+  const { remove } = placeCalendarEvents({ events: [], existing, exceptions: new Set(), today: today() })
+  if (remove.length) await db.delete(block).where(inArray(block.id, remove))
 }
 
 type RefreshResult = { fetchedAt: string, count: number, error: null } | { fetchedAt: null, count: null, error: string }
 
+let refreshInFlight: Promise<RefreshResult> | null = null
+let lastAttemptAt = 0
+
 /** Fetches, parses and caches the calendar (15s timeout, webcal:// -> https://). Keeps the last good data on failure. */
-export async function refreshCalendar(): Promise<RefreshResult> {
+export function refreshCalendar(): Promise<RefreshResult> {
+  refreshInFlight ??= fetchAndCacheCalendar().finally(() => {
+    refreshInFlight = null
+  })
+  return refreshInFlight
+}
+
+async function fetchAndCacheCalendar(): Promise<RefreshResult> {
   const url = await loadCalendarUrl()
   if (!url) return { fetchedAt: null, count: null, error: 'Keine Kalender-URL hinterlegt' }
-
+  lastAttemptAt = Date.now()
   const fetchUrl = url.replace(/^webcal:\/\//i, 'https://')
   let icsText: string
   try {
@@ -85,13 +101,14 @@ export async function refreshCalendar(): Promise<RefreshResult> {
 /** AC2: fetches again when a day is loaded and the last fetch is older than 15 minutes. */
 export async function refreshCalendarIfStale(settings: Settings): Promise<void> {
   if (!(await loadCalendarUrl())) return
-  const stale = !settings.calendarFetchedAt || Date.now() - new Date(settings.calendarFetchedAt).getTime() > CALENDAR_REFRESH_INTERVAL_MS
-  if (stale) await refreshCalendar()
+  const lastFetchAt = Math.max(lastAttemptAt, settings.calendarFetchedAt ? new Date(settings.calendarFetchedAt).getTime() : 0)
+  if (Date.now() - lastFetchAt > CALENDAR_REFRESH_INTERVAL_MS) await refreshCalendar()
 }
 
 /** Creates, follows or removes planned calendar blocks in the range (at most 14 days ahead). Returns conflicts for the notice. */
 export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: Settings) {
-  if (!(await loadCalendarUrl())) return { conflicts: [] as CalendarOccurrence[] }
+  const defaultAccountId = settings.calendarAccountId
+  if (defaultAccountId === null || !(await loadCalendarUrl())) return { conflicts: [] as CalendarOccurrence[] }
 
   const rangeTo = calendarHorizon(today(), to)
   if (from > rangeTo) return { conflicts: [] as CalendarOccurrence[] }
@@ -125,7 +142,7 @@ export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: 
     await db.transaction(async (tx) => {
       if (remove.length) await tx.delete(block).where(inArray(block.id, remove))
       for (const change of update) {
-        await tx.update(block).set({ start: change.start, end: change.end, note: change.title }).where(eq(block.id, change.id))
+        await tx.update(block).set({ date: change.date, start: change.start, end: change.end, note: change.title }).where(eq(block.id, change.id))
       }
       if (create.length) {
         await tx.insert(block).values(create.map(e => ({
@@ -135,7 +152,7 @@ export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: 
           kind: 'work' as const,
           status: 'planned' as const,
           taskId: null,
-          accountId: resolveCalendarAccount(e.title, accounts, settings.calendarAccountId!),
+          accountId: resolveCalendarAccount(e.title, accounts, defaultAccountId),
           note: e.title,
           calendarKey: e.key,
         }))).onConflictDoNothing()

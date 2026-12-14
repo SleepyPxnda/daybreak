@@ -111,13 +111,18 @@ async function save() {
 }
 
 // --- Calendar (ICS) --------------------------------------------------------
+const CALENDAR_KEYS = ['settings', ...DAY_KEYS]
 const calendarUrlEditing = ref(false)
 const calendarUrlInput = ref('')
 const calendarAccountId = ref<number | null>(null)
+let lastCopiedCalendarAccountId: number | null | undefined
 
 watch(settings, (stored) => {
   if (!stored) return
+  const hasUnsavedChanges = lastCopiedCalendarAccountId !== undefined && calendarAccountId.value !== lastCopiedCalendarAccountId
+  if (hasUnsavedChanges) return
   calendarAccountId.value = stored.calendarAccountId
+  lastCopiedCalendarAccountId = stored.calendarAccountId
 }, { immediate: true })
 
 const calendarFetchedAtText = computed(() => {
@@ -125,28 +130,35 @@ const calendarFetchedAtText = computed(() => {
   return fetchedAt ? format(new Date(fetchedAt), 'd.M. HH:mm', { locale: de }) : null
 })
 
+function calendarResultToast(result: { calendarError: string | null }, success: string) {
+  if (result.calendarError) toast.error(result.calendarError)
+  else toast.success(success)
+}
+
 async function calendarSave() {
   const body: Record<string, unknown> = { calendarAccountId: calendarAccountId.value }
   if (!settings.value?.calendarUrlSet || calendarUrlEditing.value) {
     if (!calendarUrlInput.value.trim()) return toast.error('Kalender-URL fehlt')
     body.calendarUrl = calendarUrlInput.value.trim()
   }
-  const ok = await runAction(() => api('/api/settings', { method: 'PUT', body }), ['settings', 'day-blocks', 'week-blocks'])
-  if (ok) {
+  const result = await runAction(() => api<Settings>('/api/settings', { method: 'PUT', body }), CALENDAR_KEYS)
+  if (result) {
     calendarUrlEditing.value = false
     calendarUrlInput.value = ''
-    toast.success('Kalender gespeichert')
+    calendarAccountId.value = result.calendarAccountId
+    lastCopiedCalendarAccountId = result.calendarAccountId
+    calendarResultToast(result, 'Kalender gespeichert')
   }
 }
 
 async function calendarRemove() {
-  const ok = await runAction(() => api('/api/settings', { method: 'PUT', body: { calendarUrl: null } }), ['settings', 'day-blocks', 'week-blocks'])
+  const ok = await runAction(() => api('/api/settings', { method: 'PUT', body: { calendarUrl: null } }), CALENDAR_KEYS)
   if (ok) toast.success('Kalender-URL entfernt')
 }
 
 async function calendarRefresh() {
-  const ok = await runAction(() => api('/api/calendar/refresh', { method: 'POST' }), ['settings', 'day-blocks', 'week-blocks'])
-  if (ok) toast.success('Kalender abgerufen')
+  const result = await runAction(() => api<Settings>('/api/calendar/refresh', { method: 'POST' }), CALENDAR_KEYS)
+  if (result) calendarResultToast(result, 'Kalender abgerufen')
 }
 
 const templateDialog = ref(false)
@@ -358,8 +370,8 @@ const archiveOpen = ref(false)
                   <SelectValue placeholder="Konto wählen" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="a in activeAccounts" :key="a.id" :value="String(a.id)">
-                    {{ a.name }}
+                  <SelectItem v-for="account in activeAccounts" :key="account.id" :value="String(account.id)">
+                    {{ account.name }}
                   </SelectItem>
                 </SelectContent>
               </Select>

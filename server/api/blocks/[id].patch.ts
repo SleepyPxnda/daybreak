@@ -33,7 +33,8 @@ export default defineEventHandler(async (event) => {
   // Template occurrence moved to another day: remember the original day as skipped
   const moved = data.date !== undefined && data.date !== previous.date && previous.templateId != null
   // Time, assignment or day change on a still following calendar block detaches it from the calendar
-  const calendarChanges = data.date !== undefined || data.start !== undefined || data.end !== undefined || data.taskId !== undefined || data.accountId !== undefined
+  const calendarChanges = (['date', 'start', 'end', 'taskId', 'accountId'] as const)
+    .some(field => data[field] !== undefined && data[field] !== previous[field])
   const detaches = calendarChanges && previous.calendarKey != null && !previous.calendarDetached
 
   return db.transaction(async (tx) => {

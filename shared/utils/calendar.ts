@@ -12,7 +12,7 @@ export const CALENDAR_HORIZON_DAYS = 14
 const MAX_OCCURRENCES_PER_EVENT = 5000
 
 export interface CalendarOccurrence {
-  /** `UID|RECURRENCE-ID` (or `UID|DTSTART` for a non-recurring event) - identifies one occurrence across fetches */
+  /** `UID|RECURRENCE-ID` (or `UID` for a non-recurring event) - identifies one occurrence across fetches */
   key: string
   date: IsoDate
   start: number
@@ -24,8 +24,7 @@ function roundToGrid(minutes: number): number {
   return Math.round(minutes / GRID_MIN) * GRID_MIN
 }
 
-/** Calendar date and minutes-since-midnight of a JS Date, read in `timeZone`. */
-function zonedDateAndMinutes(date: Date, timeZone: string): { date: IsoDate, minutes: number } {
+function zonedParts(instant: number, timeZone: string): Record<string, string> {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
@@ -33,13 +32,48 @@ function zonedDateAndMinutes(date: Date, timeZone: string): { date: IsoDate, min
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    second: '2-digit',
     hourCycle: 'h23',
-  }).formatToParts(date)
-  const lookup = Object.fromEntries(parts.map(part => [part.type, part.value]))
+  }).formatToParts(new Date(instant))
+  return Object.fromEntries(parts.map(part => [part.type, part.value]))
+}
+
+/** Calendar date and minutes-since-midnight of an instant, read in `timeZone`. */
+function zonedDateAndMinutes(instant: number, timeZone: string): { date: IsoDate, minutes: number } {
+  const lookup = zonedParts(instant, timeZone)
   return {
     date: `${lookup.year}-${lookup.month}-${lookup.day}`,
     minutes: Number(lookup.hour) * 60 + Number(lookup.minute),
   }
+}
+
+function isKnownTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone })
+    return true
+  }
+  catch {
+    return false
+  }
+}
+
+function utcOffsetMs(instant: number, timeZone: string): number {
+  const lookup = zonedParts(instant, timeZone)
+  const wallClock = Date.UTC(Number(lookup.year), Number(lookup.month) - 1, Number(lookup.day), Number(lookup.hour), Number(lookup.minute), Number(lookup.second))
+  return wallClock - Math.floor(instant / 1000) * 1000
+}
+
+function tzidOf(item: ICAL.Event, propertyName: 'dtstart' | 'dtend'): string | undefined {
+  const tzid = item.component.getFirstProperty(propertyName)?.getParameter('tzid')
+  return typeof tzid === 'string' ? tzid : undefined
+}
+
+function instantOf(time: ICAL.Time, tzid: string | undefined, fallbackTimeZone: string): number {
+  if (time.zone && time.zone.tzid !== 'floating') return time.toUnixTime() * 1000
+  const timeZone = tzid && isKnownTimeZone(tzid) ? tzid : fallbackTimeZone
+  const wallClock = Date.UTC(time.year, time.month - 1, time.day, time.hour, time.minute, time.second)
+  const guess = wallClock - utcOffsetMs(wallClock, timeZone)
+  return wallClock - utcOffsetMs(guess, timeZone)
 }
 
 /**
@@ -63,20 +97,22 @@ export function expandEvents(icsText: string, from: IsoDate, to: IsoDate, timeZo
     let guard = 0
     while ((next = iterator.next()) && guard++ < MAX_OCCURRENCES_PER_EVENT) {
       const details = event.getOccurrenceDetails(next)
-      const zoned = zonedDateAndMinutes(details.startDate.toJSDate(), timeZone)
+      const startTzid = tzidOf(details.item, 'dtstart')
+      const startInstant = instantOf(details.startDate, startTzid, timeZone)
+      const zoned = zonedDateAndMinutes(startInstant, timeZone)
       if (zoned.date > to) break
       if (zoned.date < from) continue
       if (details.startDate.isDate) continue // all-day
       if (details.item.component.getFirstPropertyValue('status') === 'CANCELLED') continue
 
       const start = roundToGrid(zoned.minutes)
-      const durationMin = (details.endDate.toUnixTime() - details.startDate.toUnixTime()) / 60
+      const durationMin = (instantOf(details.endDate, tzidOf(details.item, 'dtend') ?? startTzid, timeZone) - startInstant) / 60_000
       let end = roundToGrid(Math.min(zoned.minutes + durationMin, DAY_MIN))
       if (end - start < GRID_MIN) end = Math.min(start + GRID_MIN, DAY_MIN)
       if (end <= start) continue
 
       result.push({
-        key: `${event.uid}|${details.recurrenceId.toString()}`,
+        key: event.isRecurring() ? `${event.uid}|${details.recurrenceId.toString()}` : event.uid,
         date: zoned.date,
         start,
         end,
@@ -119,7 +155,7 @@ export interface PlaceCalendarEventsInput {
 
 export interface PlaceCalendarEventsResult {
   create: CalendarOccurrence[]
-  update: { id: number, start: number, end: number, title: string }[]
+  update: { id: number, date: IsoDate, start: number, end: number, title: string }[]
   remove: number[]
   /** Not created/moved because the slot is occupied (notice dialog) */
   conflicts: CalendarOccurrence[]
@@ -135,15 +171,8 @@ export function placeCalendarEvents(input: PlaceCalendarEventsInput): PlaceCalen
   const existingByKey = new Map(inRange.filter(block => block.calendarKey).map(block => [block.calendarKey!, block]))
   const eventsByKey = new Map(events.map(event => [event.key, event]))
 
-  const occupancy = new Map<IsoDate, (TimeRange & { id?: number })[]>()
-  for (const block of inRange) {
-    const day = occupancy.get(block.date) ?? []
-    day.push(block)
-    occupancy.set(block.date, day)
-  }
-
   const create: CalendarOccurrence[] = []
-  const update: { id: number, start: number, end: number, title: string }[] = []
+  const update: { id: number, date: IsoDate, start: number, end: number, title: string }[] = []
   const remove: number[] = []
   const conflicts: CalendarOccurrence[] = []
 
@@ -153,9 +182,17 @@ export function placeCalendarEvents(input: PlaceCalendarEventsInput): PlaceCalen
     if (!event || exceptions.has(block.calendarKey)) remove.push(block.id)
   }
 
+  const occupancy = new Map<IsoDate, (TimeRange & { id?: number })[]>()
+  for (const block of inRange) {
+    if (remove.includes(block.id)) continue
+    const day = occupancy.get(block.date) ?? []
+    day.push(block)
+    occupancy.set(block.date, day)
+  }
+
   const sortedEvents = [...events]
     .filter(event => event.date >= today)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start || (b.end - b.start) - (a.end - a.start))
+    .sort((a, b) => Number(existingByKey.has(b.key)) - Number(existingByKey.has(a.key)) || a.date.localeCompare(b.date) || a.start - b.start || (b.end - b.start) - (a.end - a.start))
 
   for (const event of sortedEvents) {
     if (exceptions.has(event.key)) continue
@@ -165,18 +202,18 @@ export function placeCalendarEvents(input: PlaceCalendarEventsInput): PlaceCalen
     if (existingBlock && (existingBlock.calendarDetached || existingBlock.status === 'booked')) continue
 
     if (existingBlock) {
-      const others = day.filter(b => b.id !== existingBlock.id)
+      const previousDay = occupancy.get(existingBlock.date) ?? []
+      occupancy.set(existingBlock.date, previousDay.filter(b => b.id !== existingBlock.id))
+      const others = occupancy.get(event.date) ?? []
       if (others.some(b => overlaps(b, event))) {
         remove.push(existingBlock.id)
         conflicts.push(event)
-        occupancy.set(event.date, others)
         continue
       }
-      if (existingBlock.start !== event.start || existingBlock.end !== event.end || existingBlock.note !== event.title) {
-        update.push({ id: existingBlock.id, start: event.start, end: event.end, title: event.title })
+      if (existingBlock.date !== event.date || existingBlock.start !== event.start || existingBlock.end !== event.end || existingBlock.note !== event.title) {
+        update.push({ id: existingBlock.id, date: event.date, start: event.start, end: event.end, title: event.title })
       }
-      const index = day.indexOf(existingBlock)
-      day[index] = { ...existingBlock, start: event.start, end: event.end }
+      occupancy.set(event.date, [...others, { id: existingBlock.id, start: event.start, end: event.end }])
       continue
     }
 

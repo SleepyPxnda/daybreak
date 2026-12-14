@@ -144,6 +144,7 @@ describe('migration 0003 -> latest', () => {
 
     expect(await rows('SELECT template_id, date FROM template_exception')).toEqual([{ template_id: 1, date: '2026-01-12' }])
     expect(await rows('SELECT template_id, task_id, account_id, note FROM block WHERE id = 1')).toEqual([{ template_id: 1, task_id: 1, account_id: 1, note: 'Notiz' }])
+    expect(await rows('SELECT calendar_key, calendar_detached FROM block')).toEqual(Array(2).fill({ calendar_key: null, calendar_detached: 0 }))
     expect(await rows('SELECT person, follow_up_date, due_date, sort_order, done_at FROM todo WHERE id = 1')).toEqual([
       { person: 'Tim', follow_up_date: '2026-03-01', due_date: '2026-03-02', sort_order: 0, done_at: '2026-03-03T10:00:00.000Z' },
     ])

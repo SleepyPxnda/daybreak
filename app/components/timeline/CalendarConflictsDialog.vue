@@ -15,10 +15,10 @@ const open = defineModel<boolean>('open', { default: false })
         </DialogDescription>
       </DialogHeader>
       <ul class="grid gap-2">
-        <li v-for="c in conflicts" :key="c.key" class="rounded-lg border px-3 py-2 text-sm">
-          <div class="font-medium">{{ c.title }}</div>
+        <li v-for="conflict in conflicts" :key="conflict.key" class="rounded-lg border px-3 py-2 text-sm">
+          <div class="font-medium">{{ conflict.title }}</div>
           <div class="font-mono text-xs text-muted-foreground">
-            {{ formatTime(c.start) }}–{{ formatTime(c.end) }} <span class="font-sans">· belegt durch {{ c.occupiedBy || '–' }}</span>
+            {{ formatTime(conflict.start) }}–{{ formatTime(conflict.end) }} <span class="font-sans">· belegt durch {{ conflict.occupiedBy || '–' }}</span>
           </div>
         </li>
       </ul>
