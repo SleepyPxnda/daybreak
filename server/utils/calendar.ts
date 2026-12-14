@@ -1,0 +1,147 @@
+import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm'
+import { account, block, calendarEvent, calendarException, settings as settingsTable } from '../db/schema'
+import { db } from '../db/client'
+import type { Settings } from '#shared/utils/settings'
+import type { CalendarOccurrence } from '#shared/utils/calendar'
+import { CALENDAR_HORIZON_DAYS, calendarHorizon, expandEvents, placeCalendarEvents, resolveCalendarAccount } from '#shared/utils/calendar'
+import type { IsoDate } from '#shared/utils/time'
+import { addDays, today } from '#shared/utils/time'
+
+const CALENDAR_URL_KEY = 'calendarUrl'
+const FETCH_TIMEOUT_MS = 15_000
+export const CALENDAR_REFRESH_INTERVAL_MS = 15 * 60_000
+const TIME_ZONE = 'Europe/Berlin'
+
+export async function loadCalendarUrl(): Promise<string | null> {
+  const [row] = await db.select().from(settingsTable).where(eq(settingsTable.key, CALENDAR_URL_KEY))
+  return typeof row?.value === 'string' ? row.value : null
+}
+
+export async function saveCalendarUrl(url: string | null): Promise<void> {
+  if (url === null) {
+    await db.delete(settingsTable).where(eq(settingsTable.key, CALENDAR_URL_KEY))
+    await db.delete(calendarEvent)
+    return
+  }
+  await db.insert(settingsTable).values({ key: CALENDAR_URL_KEY, value: url })
+    .onConflictDoUpdate({ target: settingsTable.key, set: { value: url } })
+}
+
+/** AC8: removing the URL stops fetching and removes all still planned, not detached calendar blocks from today on. */
+export async function removeCalendarBlocks(): Promise<void> {
+  await db.delete(block).where(and(
+    gte(block.date, today()),
+    eq(block.status, 'planned'),
+    eq(block.calendarDetached, false),
+    isNotNull(block.calendarKey),
+  ))
+}
+
+type RefreshResult = { fetchedAt: string, count: number, error: null } | { fetchedAt: null, count: null, error: string }
+
+/** Fetches, parses and caches the calendar (15s timeout, webcal:// -> https://). Keeps the last good data on failure. */
+export async function refreshCalendar(): Promise<RefreshResult> {
+  const url = await loadCalendarUrl()
+  if (!url) return { fetchedAt: null, count: null, error: 'Keine Kalender-URL hinterlegt' }
+
+  const fetchUrl = url.replace(/^webcal:\/\//i, 'https://')
+  let icsText: string
+  try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+    try {
+      const response = await fetch(fetchUrl, { signal: controller.signal })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      icsText = await response.text()
+    } finally {
+      clearTimeout(timeout)
+    }
+  } catch {
+    const error = 'Kalender nicht erreichbar'
+    await saveSettings({ calendarError: error })
+    return { fetchedAt: null, count: null, error }
+  }
+
+  const from = today()
+  const to = addDays(from, CALENDAR_HORIZON_DAYS)
+  let events: CalendarOccurrence[]
+  try {
+    events = expandEvents(icsText, from, to, TIME_ZONE)
+  } catch {
+    const error = 'Keine gültige ICS-Datei'
+    await saveSettings({ calendarError: error })
+    return { fetchedAt: null, count: null, error }
+  }
+
+  const fetchedAt = new Date().toISOString()
+  await db.transaction(async (tx) => {
+    await tx.delete(calendarEvent)
+    if (events.length) await tx.insert(calendarEvent).values(events.map(e => ({ ...e, fetchedAt })))
+  })
+  await saveSettings({ calendarFetchedAt: fetchedAt, calendarEventCount: events.length, calendarError: null })
+  return { fetchedAt, count: events.length, error: null }
+}
+
+/** AC2: fetches again when a day is loaded and the last fetch is older than 15 minutes. */
+export async function refreshCalendarIfStale(settings: Settings): Promise<void> {
+  if (!(await loadCalendarUrl())) return
+  const stale = !settings.calendarFetchedAt || Date.now() - new Date(settings.calendarFetchedAt).getTime() > CALENDAR_REFRESH_INTERVAL_MS
+  if (stale) await refreshCalendar()
+}
+
+/** Creates, follows or removes planned calendar blocks in the range (at most 14 days ahead). Returns conflicts for the notice. */
+export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: Settings) {
+  if (!(await loadCalendarUrl())) return { conflicts: [] as CalendarOccurrence[] }
+
+  const rangeTo = calendarHorizon(today(), to)
+  if (from > rangeTo) return { conflicts: [] as CalendarOccurrence[] }
+
+  const [events, exceptions, existing, accounts] = await Promise.all([
+    db.select({ key: calendarEvent.key, date: calendarEvent.date, start: calendarEvent.start, end: calendarEvent.end, title: calendarEvent.title })
+      .from(calendarEvent)
+      .where(and(gte(calendarEvent.date, from), lte(calendarEvent.date, rangeTo))),
+    db.select().from(calendarException),
+    db.select({
+      id: block.id,
+      date: block.date,
+      start: block.start,
+      end: block.end,
+      calendarKey: block.calendarKey,
+      calendarDetached: block.calendarDetached,
+      status: block.status,
+      note: block.note,
+    }).from(block).where(and(gte(block.date, from), lte(block.date, rangeTo))),
+    db.select({ id: account.id, aliases: account.aliases, status: account.status }).from(account),
+  ])
+
+  const { create, update, remove, conflicts } = placeCalendarEvents({
+    events,
+    existing,
+    exceptions: new Set(exceptions.map(e => e.key)),
+    today: today(),
+  })
+
+  if (create.length || update.length || remove.length) {
+    await db.transaction(async (tx) => {
+      if (remove.length) await tx.delete(block).where(inArray(block.id, remove))
+      for (const change of update) {
+        await tx.update(block).set({ start: change.start, end: change.end, note: change.title }).where(eq(block.id, change.id))
+      }
+      if (create.length) {
+        await tx.insert(block).values(create.map(e => ({
+          date: e.date,
+          start: e.start,
+          end: e.end,
+          kind: 'work' as const,
+          status: 'planned' as const,
+          taskId: null,
+          accountId: resolveCalendarAccount(e.title, accounts, settings.calendarAccountId!),
+          note: e.title,
+          calendarKey: e.key,
+        }))).onConflictDoNothing()
+      }
+    })
+  }
+
+  return { conflicts }
+}

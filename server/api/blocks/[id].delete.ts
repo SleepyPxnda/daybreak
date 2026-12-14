@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { block, templateException } from '../../db/schema'
+import { block, calendarException, templateException } from '../../db/schema'
 import { db } from '../../db/client'
 
 export default defineEventHandler(async (event) => {
@@ -10,6 +10,9 @@ export default defineEventHandler(async (event) => {
     // A deleted single occurrence is remembered as skipped and not generated again
     if (deleted.templateId != null) {
       await tx.insert(templateException).values({ templateId: deleted.templateId, date: deleted.date }).onConflictDoNothing()
+    }
+    if (deleted.calendarKey != null) {
+      await tx.insert(calendarException).values({ key: deleted.calendarKey }).onConflictDoNothing()
     }
     return deleted
   })

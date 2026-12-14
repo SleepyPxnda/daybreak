@@ -1,1 +1,4 @@
-export default defineEventHandler(() => loadSettings())
+export default defineEventHandler(async () => {
+  const settings = await loadSettings()
+  return { ...settings, calendarUrlSet: (await loadCalendarUrl()) !== null }
+})
