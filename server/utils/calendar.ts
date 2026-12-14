@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, isNotNull, lt, lte, or } from 'drizzle-orm'
 import { account, block, calendarEvent, calendarException, settings as settingsTable } from '../db/schema'
 import { db } from '../db/client'
 import type { Settings } from '#shared/utils/settings'
@@ -113,23 +113,40 @@ export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: 
   const rangeTo = calendarHorizon(today(), to)
   if (from > rangeTo) return { conflicts: [] as CalendarOccurrence[] }
 
-  const [events, exceptions, existing, accounts] = await Promise.all([
-    db.select({ key: calendarEvent.key, date: calendarEvent.date, start: calendarEvent.start, end: calendarEvent.end, title: calendarEvent.title })
-      .from(calendarEvent)
-      .where(and(gte(calendarEvent.date, from), lte(calendarEvent.date, rangeTo))),
+  const eventColumns = { key: calendarEvent.key, date: calendarEvent.date, start: calendarEvent.start, end: calendarEvent.end, title: calendarEvent.title }
+  const blockColumns = {
+    id: block.id,
+    date: block.date,
+    start: block.start,
+    end: block.end,
+    calendarKey: block.calendarKey,
+    calendarDetached: block.calendarDetached,
+    status: block.status,
+    note: block.note,
+  }
+  const [eventsInRange, blocksInRange, exceptions, accounts] = await Promise.all([
+    db.select(eventColumns).from(calendarEvent).where(and(gte(calendarEvent.date, from), lte(calendarEvent.date, rangeTo))),
+    db.select(blockColumns).from(block).where(and(gte(block.date, from), lte(block.date, rangeTo))),
     db.select().from(calendarException),
-    db.select({
-      id: block.id,
-      date: block.date,
-      start: block.start,
-      end: block.end,
-      calendarKey: block.calendarKey,
-      calendarDetached: block.calendarDetached,
-      status: block.status,
-      note: block.note,
-    }).from(block).where(and(gte(block.date, from), lte(block.date, rangeTo))),
     db.select({ id: account.id, aliases: account.aliases, status: account.status }).from(account),
   ])
+
+  const blockKeys = blocksInRange.flatMap(existingBlock => existingBlock.calendarKey ? [existingBlock.calendarKey] : [])
+  const eventKeys = eventsInRange.map(event => event.key)
+  const [eventsOutsideRange, blocksOutsideRange] = await Promise.all([
+    blockKeys.length ? db.select(eventColumns).from(calendarEvent).where(and(inArray(calendarEvent.key, blockKeys), or(lt(calendarEvent.date, from), gt(calendarEvent.date, rangeTo)))) : [],
+    eventKeys.length ? db.select(blockColumns).from(block).where(and(inArray(block.calendarKey, eventKeys), or(lt(block.date, from), gt(block.date, rangeTo)))) : [],
+  ])
+  const otherDates = [...new Set([...eventsOutsideRange.map(event => event.date), ...blocksOutsideRange.map(existingBlock => existingBlock.date)])]
+  const [eventsOnOtherDates, blocksOnOtherDates] = otherDates.length
+    ? await Promise.all([
+        db.select(eventColumns).from(calendarEvent).where(inArray(calendarEvent.date, otherDates)),
+        db.select(blockColumns).from(block).where(inArray(block.date, otherDates)),
+      ])
+    : [[], []]
+
+  const events = [...eventsInRange, ...eventsOnOtherDates]
+  const existing = [...blocksInRange, ...blocksOnOtherDates]
 
   const { create, update, remove, conflicts } = placeCalendarEvents({
     events,
@@ -160,5 +177,5 @@ export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: 
     })
   }
 
-  return { conflicts }
+  return { conflicts: conflicts.filter(conflict => conflict.date >= from && conflict.date <= to) }
 }
