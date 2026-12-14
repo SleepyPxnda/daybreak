@@ -166,7 +166,7 @@ describe('migrations on an empty database', () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
 
     const tables = Object.values(schema).filter((value): value is SQLiteTable => is(value, SQLiteTable))
-    expect(tables.length).toBe(10)
+    expect(tables.length).toBe(12)
     for (const table of tables) {
       const config = getTableConfig(table)
       const actualColumns = (await rows(`PRAGMA table_info(${config.name})`)).map(row => row.name).sort()
