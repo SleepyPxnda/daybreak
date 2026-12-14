@@ -17,7 +17,7 @@ const Empty: Record<string, string> = {
   waiting_for: 'Du wartest auf niemanden.',
 }
 
-// Archive of discussed/done items - load only when expanded
+// Archive of done items - load only when expanded
 const archiveOpen = ref(false)
 const { data: done, execute: loadArchive } = useFetch('/api/todos', {
   key: 'todos-done',
