@@ -5,7 +5,7 @@ import { AlarmClock, ChevronRight, Trash2 } from '@lucide/vue'
 import { isDue, TODO_KINDS } from '#shared/utils/todos'
 import TodoList from '~/components/todos/TodoList.vue'
 
-useHead({ title: 'Merker & Daily · daybreak' })
+useHead({ title: 'Merker · daybreak' })
 
 const { byKind } = useOpenTodos()
 const lists = TODO_KINDS.map(a => ({ ...a, todos: byKind(a.kind) }))
@@ -15,7 +15,6 @@ const dueWaitingFor = computed(() => waitingFor.value.filter(t => isDue(t, today
 const Empty: Record<string, string> = {
   reminder: 'Nichts im Kopf behalten – schön.',
   waiting_for: 'Du wartest auf niemanden.',
-  daily_topic: 'Nichts fürs nächste Daily.',
 }
 
 // Archive of discussed/done items - load only when expanded
@@ -45,10 +44,10 @@ async function remove(id: number) {
   <div class="grid gap-6">
     <div>
       <h1 class="text-2xl font-semibold tracking-tight">
-        Merker & Daily
+        Merker
       </h1>
       <p class="text-sm text-muted-foreground">
-        Was du im Kopf behalten, von anderen brauchst oder im Daily ansprechen willst.
+        Was du im Kopf behalten oder von anderen brauchst.
       </p>
     </div>
 
@@ -81,7 +80,7 @@ async function remove(id: number) {
         >
           <span class="inline-flex items-center gap-2">
             <ChevronRight class="size-3.5 text-muted-foreground transition-transform" :class="{ 'rotate-90': archiveOpen }" />
-            Besprochen / erledigt
+            Erledigt
           </span>
           <span v-if="archiveOpen" class="font-mono text-xs font-normal text-muted-foreground">{{ done.length }}</span>
         </button>

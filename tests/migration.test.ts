@@ -136,7 +136,7 @@ describe('migration 0003 -> latest', () => {
       { kind: 'break', status: 'planned' },
     ])
     expect((await rows('SELECT type FROM day ORDER BY date')).map(row => row.type)).toEqual(['work', 'vacation', 'half_vacation', 'sick', 'flex_day'])
-    expect((await rows('SELECT kind FROM todo ORDER BY id')).map(row => row.kind)).toEqual(['reminder', 'daily_topic', 'waiting_for'])
+    expect((await rows('SELECT kind FROM todo ORDER BY id')).map(row => row.kind)).toEqual(['reminder', 'reminder', 'waiting_for'])
     expect((await rows('SELECT kind FROM vacation_entitlement ORDER BY id')).map(row => row.kind)).toEqual(['base', 'extra', 'carryover'])
 
     const settingsAfter = Object.fromEntries((await rows('SELECT key, value FROM settings')).map(row => [row.key, JSON.parse(String(row.value))]))
@@ -158,6 +158,33 @@ describe('migration 0003 -> latest', () => {
         expect(['id']).toContain(foreignKey.to)
       }
     }
+  })
+})
+
+const LAST_MIGRATION_BEFORE_DAILY_TOPIC_REMOVAL_INDEX = 9
+
+describe('migration: remove daily topics', () => {
+  it('turns open and done daily topics into reminders, appended after existing open reminders', async () => {
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo(LAST_MIGRATION_BEFORE_DAILY_TOPIC_REMOVAL_INDEX) })
+    await client.batch([
+      { sql: 'INSERT INTO account (name, color) VALUES (\'Konto\', \'sky\')' },
+      { sql: 'INSERT INTO task (account_id, title) VALUES (1, \'Aufgabe\')' },
+      { sql: 'INSERT INTO todo (kind, text, sort_order, created_at) VALUES (\'reminder\', \'Merker 1\', 0, \'2026-01-01T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO todo (kind, text, sort_order, created_at) VALUES (\'reminder\', \'Merker 2\', 1, \'2026-01-02T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO todo (kind, text, task_id, sort_order, created_at) VALUES (\'daily_topic\', \'Daily offen 1\', 1, 0, \'2026-01-03T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO todo (kind, text, account_id, sort_order, created_at) VALUES (\'daily_topic\', \'Daily offen 2\', 1, 1, \'2026-01-04T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO todo (kind, text, sort_order, created_at, done_at) VALUES (\'daily_topic\', \'Daily erledigt\', 2, \'2026-01-05T00:00:00.000Z\', \'2026-01-06T00:00:00.000Z\')' },
+    ], 'write')
+
+    await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
+
+    expect(await rows('SELECT kind, text, task_id, account_id, sort_order, done_at, created_at FROM todo ORDER BY id')).toEqual([
+      { kind: 'reminder', text: 'Merker 1', task_id: null, account_id: null, sort_order: 0, done_at: null, created_at: '2026-01-01T00:00:00.000Z' },
+      { kind: 'reminder', text: 'Merker 2', task_id: null, account_id: null, sort_order: 1, done_at: null, created_at: '2026-01-02T00:00:00.000Z' },
+      { kind: 'reminder', text: 'Daily offen 1', task_id: 1, account_id: null, sort_order: 2, done_at: null, created_at: '2026-01-03T00:00:00.000Z' },
+      { kind: 'reminder', text: 'Daily offen 2', task_id: null, account_id: 1, sort_order: 3, done_at: null, created_at: '2026-01-04T00:00:00.000Z' },
+      { kind: 'reminder', text: 'Daily erledigt', task_id: null, account_id: null, sort_order: 2, done_at: '2026-01-06T00:00:00.000Z', created_at: '2026-01-05T00:00:00.000Z' },
+    ])
   })
 })
 

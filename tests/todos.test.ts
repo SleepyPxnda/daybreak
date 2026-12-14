@@ -23,9 +23,8 @@ describe('due date and age', () => {
     expect(isDue({ kind: 'waiting_for', followUpDate: null }, '2026-09-28')).toBe(false)
   })
 
-  it('reminder: due from its due date, daily never', () => {
+  it('reminder: due from its due date', () => {
     expect(isDue({ kind: 'reminder', dueDate: '2026-09-27' }, '2026-09-28')).toBe(true)
-    expect(isDue({ kind: 'daily_topic', dueDate: '2026-09-27' }, '2026-09-28')).toBe(false)
   })
 
   it('age in days', () => {
