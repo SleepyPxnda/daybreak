@@ -156,18 +156,13 @@ describe('parseQuickInput - examples', () => {
   })
 })
 
-describe('parseQuickInput - reminder, daily, waiting-for', () => {
+describe('parseQuickInput - reminder, waiting-for', () => {
   it('t renew certificate -> reminder', () => {
     expect(parse('t Zertifikat verlängern')).toEqual({ type: 'todo', todoKind: 'reminder', text: 'Zertifikat verlängern' })
   })
 
   it('t ... bis fr -> reminder with due date', () => {
     expect(parse('t Zertifikat verlängern bis fr')).toEqual({ type: 'todo', todoKind: 'reminder', text: 'Zertifikat verlängern', cutoffDate: '2026-10-02' })
-  })
-
-  it('d Deployment-Freeze ansprechen -> daily topic, "bis" stays text', () => {
-    expect(parse('d Deployment-Freeze ansprechen')).toEqual({ type: 'todo', todoKind: 'daily_topic', text: 'Deployment-Freeze ansprechen' })
-    expect(parse('d warten bis morgen')).toMatchObject({ text: 'warten bis morgen' })
   })
 
   it('w Tim: PR-Review Login -> waiting-for with who', () => {
@@ -185,6 +180,10 @@ describe('parseQuickInput - reminder, daily, waiting-for', () => {
 
   it('"bis" without a valid date stays part of the text', () => {
     expect(parse('t Doku lesen bis Seite')).toMatchObject({ text: 'Doku lesen bis Seite' })
+  })
+
+  it('d no longer parses as a todo -> search', () => {
+    expect(parse('d Deployment-Freeze ansprechen')).toEqual({ type: 'search', text: 'd Deployment-Freeze ansprechen' })
   })
 
   it('prefix without text -> error', () => {

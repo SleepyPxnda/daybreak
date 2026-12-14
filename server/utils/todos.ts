@@ -5,7 +5,7 @@ import { dateSchema } from '#shared/utils/settings'
 
 /** Fields without defaults - basis for PATCH. */
 export const todoFields = z.object({
-  kind: z.enum(['reminder', 'daily_topic', 'waiting_for']),
+  kind: z.enum(['reminder', 'waiting_for']),
   text: z.string().trim().min(1).max(1000),
   person: z.string().trim().max(100).transform(w => w || null).nullable(),
   followUpDate: dateSchema.nullable(),

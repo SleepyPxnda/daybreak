@@ -17,11 +17,10 @@ const props = defineProps<{
   emptyText?: string
 }>()
 
-const PREFIX: Record<TodoKind, string> = { reminder: 't', daily_topic: 'd', waiting_for: 'w' }
+const PREFIX: Record<TodoKind, string> = { reminder: 't', waiting_for: 'w' }
 const PLACEHOLDERS: Record<TodoKind, string> = {
   reminder: 'Merker hinzufügen … (bis fr)',
   waiting_for: 'Tim: PR-Review … (bis fr)',
-  daily_topic: 'Daily-Thema hinzufügen …',
 }
 
 const todayDate = today()
@@ -68,7 +67,7 @@ async function dragEnd() {
 // --- Actions --------------------------------------------------------------
 async function complete(t: TodoRow) {
   const ok = await runAction(() => api(`/api/todos/${t.id}`, { method: 'PATCH', body: { done: true } }), TODO_KEYS)
-  if (ok) toast.success(t.kind === 'daily_topic' ? 'Besprochen' : 'Erledigt', {
+  if (ok) toast.success('Erledigt', {
     action: { label: 'Rückgängig', onClick: () => runAction(() => api(`/api/todos/${t.id}`, { method: 'PATCH', body: { done: false } }), TODO_KEYS) },
   })
 }
@@ -135,8 +134,8 @@ function cutoffDateText(t: TodoRow): string | undefined {
       <GripVertical v-if="!compact || draggableOnTimeline" class="mt-0.5 size-4 shrink-0 cursor-grab text-line-strong group-hover:text-muted-foreground" />
       <Checkbox
         class="mt-[3px]"
-        :aria-label="kind === 'daily_topic' ? 'Besprochen' : 'Erledigt'"
-        :title="kind === 'daily_topic' ? 'Besprochen' : 'Erledigt'"
+        aria-label="Erledigt"
+        title="Erledigt"
         @update:model-value="complete(t)"
       />
       <button type="button" class="min-w-0 flex-1 text-left" @click="edit(t)">

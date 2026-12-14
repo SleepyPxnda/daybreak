@@ -51,7 +51,7 @@ async function remove() {
       <DialogHeader>
         <DialogTitle>Eintrag bearbeiten</DialogTitle>
         <DialogDescription class="sr-only">
-          Merker, Warten auf oder Daily-Thema bearbeiten
+          Merker oder Warten auf bearbeiten
         </DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="save">
@@ -76,7 +76,7 @@ async function remove() {
           <Label for="todo-text" class="text-xs font-normal text-muted-foreground">Text</Label>
           <Textarea id="todo-text" v-model="text" rows="2" required class="rounded-md" />
         </div>
-        <div v-if="kind !== 'daily_topic'" class="grid gap-2">
+        <div class="grid gap-2">
           <Label for="todo-cutoff-date" class="text-xs font-normal text-muted-foreground">{{ kind === 'waiting_for' ? 'Nachfassen am' : 'Fällig am' }} (optional)</Label>
           <Input id="todo-cutoff-date" v-model="cutoffDate" type="date" class="h-9 w-44 rounded-md font-mono" />
         </div>

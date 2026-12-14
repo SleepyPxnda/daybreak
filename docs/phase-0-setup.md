@@ -5,7 +5,7 @@ Skeleton: Nuxt 4 in the project folder, shadcn-vue, dark theme, Drizzle + SQLite
 ## Usage
 
 - `pnpm dev` starts the app at <http://127.0.0.1:3000> (on Windows use `127.0.0.1` instead of `localhost` – faster DNS resolution).
-- Left sidebar (collapsible via the icon at the top left) with all pages: Heute, Woche, Übersicht, Kalender, Merker & Daily, Notizen, Konten & Aufgaben, Einstellungen. Pages that were not built yet showed "Kommt in Phase X" (coming in phase X).
+- Left sidebar (collapsible via the icon at the top left) with all pages: Heute, Woche, Übersicht, Kalender, Merker, Notizen, Konten & Aufgaben, Einstellungen. Pages that were not built yet showed "Kommt in Phase X" (coming in phase X).
 - `GET /api/health` returns `{ ok: true }` including a DB ping (503 on a DB error).
 
 ## Technology & decisions

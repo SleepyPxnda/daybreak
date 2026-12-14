@@ -3,12 +3,11 @@ import { BellRing } from '@lucide/vue'
 import { isDue } from '#shared/utils/todos'
 import TodoList from '~/components/todos/TodoList.vue'
 
-// Today cards: open reminders, waiting-for items, daily topics.
+// Today cards: open reminders, waiting-for items.
 // Shows all open waiting-for items, with due ones highlighted and on top.
 const { byKind } = useOpenTodos()
 const reminder = byKind('reminder')
 const waitingFor = byKind('waiting_for')
-const daily = byKind('daily_topic')
 const countDue = computed(() => waitingFor.value.filter(t => isDue(t, today())).length)
 </script>
 
@@ -37,15 +36,5 @@ const countDue = computed(() => waitingFor.value.filter(t => isDue(t, today())).
       </CardTitle>
     </CardHeader>
     <TodoList kind="waiting_for" :todos="waitingFor" compact empty-text="Keine – „w Wer: …“ in der Schnelleingabe." />
-  </Card>
-
-  <Card class="gap-0 py-0">
-    <CardHeader>
-      <CardTitle class="flex items-center justify-between gap-2">
-        Daily-Themen
-        <span class="font-mono text-xs font-normal text-muted-foreground">{{ daily.length }}</span>
-      </CardTitle>
-    </CardHeader>
-    <TodoList kind="daily_topic" :todos="daily" compact empty-text="Keine – „d …“ in der Schnelleingabe." />
   </Card>
 </template>

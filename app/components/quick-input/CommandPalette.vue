@@ -9,7 +9,6 @@ import {
   FolderKanban,
   Hourglass,
   ListTodo,
-  MessageSquare,
   NotebookPen,
   Pin,
   Search,
@@ -76,7 +75,7 @@ const PAGES = [
   { title: 'Woche', to: '/week', icon: CalendarRange },
   { title: 'Übersicht', to: '/overview', icon: BarChart3 },
   { title: 'Kalender', to: '/calendar', icon: CalendarDays },
-  { title: 'Merker & Daily', to: '/todos', icon: ListTodo },
+  { title: 'Merker', to: '/todos', icon: ListTodo },
   { title: 'Notizen', to: '/notes', icon: NotebookPen },
   { title: 'Konten & Aufgaben', to: '/accounts', icon: FolderKanban },
   { title: 'Einstellungen', to: '/settings', icon: Settings },
@@ -88,7 +87,7 @@ const pages = computed(() => {
   return PAGES.filter(s => s.title.toLocaleLowerCase('de').includes(q))
 })
 
-const TODO_ICONS: Record<TodoKind, typeof StickyNote> = { reminder: StickyNote, waiting_for: Hourglass, daily_topic: MessageSquare }
+const TODO_ICONS: Record<TodoKind, typeof StickyNote> = { reminder: StickyNote, waiting_for: Hourglass }
 
 async function openPage(to: string) {
   open.value = false
@@ -122,7 +121,7 @@ function interceptEnter(e: KeyboardEvent) {
           v-model="text"
           auto-focus
           :disabled="running"
-          placeholder="t Merker · d Daily-Thema · w Tim: PR-Review · n Notiz · 2h Aufgabe · suchen …"
+          placeholder="t Merker · w Tim: PR-Review · n Notiz · 2h Aufgabe · suchen …"
           class="w-full bg-transparent font-mono text-sm outline-hidden placeholder:text-muted-foreground"
         />
       </div>
@@ -171,7 +170,7 @@ function interceptEnter(e: KeyboardEvent) {
             <span class="truncate">{{ note.title }}</span>
           </CommandItem>
         </CommandGroup>
-        <CommandGroup v-if="hit.todos.length" heading="Merker & Daily">
+        <CommandGroup v-if="hit.todos.length" heading="Merker">
           <CommandItem v-for="t in hit.todos" :key="`todo-${t.id}`" :value="`todo-${t.id}`" @select="openPage('/todos')">
             <component :is="TODO_ICONS[t.kind]" />
             <span v-if="t.person" class="text-muted-foreground">{{ t.person }}:</span>

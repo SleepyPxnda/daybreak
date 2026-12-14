@@ -3,12 +3,11 @@ import { dayInfo } from './target'
 import type { IsoDate } from './time'
 import { addDays, daysBetween, toIsoDate } from './time'
 
-export type TodoKind = 'reminder' | 'daily_topic' | 'waiting_for'
+export type TodoKind = 'reminder' | 'waiting_for'
 
 export const TODO_KINDS: { kind: TodoKind, title: string, singular: string }[] = [
   { kind: 'reminder', title: 'Merker', singular: 'Merker' },
   { kind: 'waiting_for', title: 'Warten auf', singular: 'Warten auf' },
-  { kind: 'daily_topic', title: 'Daily-Themen', singular: 'Daily-Thema' },
 ]
 
 /** Default interval for "followed up" */
