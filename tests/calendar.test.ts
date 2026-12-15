@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { calendarHorizon, expandEvents, placeCalendarEvents, resolveCalendarAccount } from '../shared/utils/calendar'
-import type { CalendarExistingBlock } from '../shared/utils/calendar'
+import { calendarHorizon, calendarSeriesUid, expandEvents, placeCalendarEvents, resolveCalendarAccount, resolveCalendarAssignment } from '../shared/utils/calendar'
+import type { CalendarExistingBlock, CalendarSeriesAssignment } from '../shared/utils/calendar'
 
 function fixture(name: string): string {
   return readFileSync(join(process.cwd(), 'tests/fixtures', name), 'utf8')
@@ -93,6 +93,36 @@ describe('resolveCalendarAccount', () => {
   it('falls back to the default account for an archived alias or no match', () => {
     expect(resolveCalendarAccount('Sync mit Zeus', accounts, 9)).toBe(9)
     expect(resolveCalendarAccount('Daily', accounts, 9)).toBe(9)
+  })
+})
+
+describe('calendarSeriesUid', () => {
+  it('is the key itself for a non-recurring event', () => {
+    expect(calendarSeriesUid('single-1@test')).toBe('single-1@test')
+  })
+
+  it('is the part before the recurrence id for a recurring occurrence', () => {
+    expect(calendarSeriesUid('daily-1@test|20260601T090000Z')).toBe('daily-1@test')
+  })
+})
+
+describe('resolveCalendarAssignment (AC4)', () => {
+  const accounts = [
+    { id: 1, aliases: ['apollo'], status: 'active' as const },
+    { id: 2, aliases: ['zeus'], status: 'archived' as const },
+  ]
+
+  it('uses the series assignment (AC10) before the alias match', () => {
+    const event = { key: 'daily-1@test|20260601T090000Z', date: today, start: 540, end: 600, title: 'Sync mit Apollo' }
+    const seriesAssignments = new Map<string, CalendarSeriesAssignment>([['daily-1@test', { uid: 'daily-1@test', taskId: 7, accountId: null }]])
+    expect(resolveCalendarAssignment(event, seriesAssignments, accounts, 9)).toEqual({ taskId: 7, accountId: 9 })
+  })
+
+  it('falls back to the alias match, then the default account, without a series assignment', () => {
+    const matched = { key: 'a', date: today, start: 540, end: 600, title: 'Sync mit Apollo' }
+    const unmatched = { key: 'b', date: today, start: 540, end: 600, title: 'Daily' }
+    expect(resolveCalendarAssignment(matched, new Map(), accounts, 9)).toEqual({ taskId: null, accountId: 1 })
+    expect(resolveCalendarAssignment(unmatched, new Map(), accounts, 9)).toEqual({ taskId: null, accountId: 9 })
   })
 })
 

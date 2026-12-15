@@ -25,6 +25,8 @@ const emit = defineEmits<{ saved: [] }>()
 
 const isBreak = ref(false)
 const assignment = ref('')
+const originalAssignment = ref('')
+const wholeSeries = ref(true)
 const start = ref(0)
 const end = ref(0)
 const booked = ref(true)
@@ -36,6 +38,8 @@ watch(open, (nowOpen) => {
   if (!source) return
   isBreak.value = source.kind === 'break'
   assignment.value = assignmentValue(source)
+  originalAssignment.value = assignment.value
+  wholeSeries.value = true
   start.value = source.start
   end.value = source.end
   booked.value = source.status === 'booked'
@@ -43,6 +47,8 @@ watch(open, (nowOpen) => {
 })
 
 const valid = computed(() => start.value < end.value && (isBreak.value || !!assignment.value))
+const assignmentChanged = computed(() => assignment.value !== originalAssignment.value)
+const showAssignmentScope = computed(() => !!props.block?.calendarKey?.includes('|') && assignmentChanged.value)
 
 async function save() {
   const body = {
@@ -51,6 +57,7 @@ async function save() {
     start: start.value,
     end: end.value,
     ...(isBreak.value ? { taskId: null, accountId: null } : assignmentFromValue(assignment.value)),
+    ...(props.block?.calendarKey && assignmentChanged.value ? { calendarAssignmentScope: wholeSeries.value ? 'series' : 'occurrence' } : {}),
     note: note.value || null,
   }
   const ok = await runAction(
@@ -95,6 +102,10 @@ async function remove() {
         <div v-if="!isBreak" class="grid gap-2">
           <Label>Aufgabe / Konto</Label>
           <AssignmentPicker v-model="assignment" />
+        </div>
+        <div v-if="showAssignmentScope" class="flex items-center gap-2">
+          <Switch id="block-whole-series" v-model="wholeSeries" />
+          <Label for="block-whole-series">{{ wholeSeries ? 'Ganze Serie' : 'Nur dieser Termin' }}</Label>
         </div>
         <div class="flex gap-3">
           <div class="grid gap-2">

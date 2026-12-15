@@ -63,6 +63,8 @@ export const block = sqliteTable('block', {
   templateId: integer('template_id').references(() => template.id, { onDelete: 'set null' }),
   calendarKey: text('calendar_key'),
   calendarDetached: integer('calendar_detached', { mode: 'boolean' }).notNull().default(false),
+  /** Marks a single occurrence reassigned on its own - later series-wide reassignments do not overwrite it */
+  calendarAssignmentOverride: integer('calendar_assignment_override', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
 }, t => [
   index('block_date_idx').on(t.date),
@@ -89,6 +91,13 @@ export const calendarEvent = sqliteTable('calendar_event', {
 export const calendarException = sqliteTable('calendar_exception', {
   /** Occurrence deleted in daybreak - not recreated on the next fetch */
   key: text('key').primaryKey(),
+})
+
+export const calendarSeriesAssignment = sqliteTable('calendar_series_assignment', {
+  /** Event UID - the whole series for a recurring event, the one event for a non-recurring one */
+  uid: text('uid').primaryKey(),
+  taskId: integer('task_id').references(() => task.id),
+  accountId: integer('account_id').references(() => account.id),
 })
 
 export const day = sqliteTable('day', {

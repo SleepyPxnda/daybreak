@@ -1,9 +1,9 @@
 import { and, eq, gt, gte, inArray, isNotNull, lt, lte, or } from 'drizzle-orm'
-import { account, block, calendarEvent, calendarException, settings as settingsTable } from '../db/schema'
+import { account, block, calendarEvent, calendarException, calendarSeriesAssignment, settings as settingsTable } from '../db/schema'
 import { db } from '../db/client'
 import type { Settings } from '#shared/utils/settings'
-import type { CalendarOccurrence } from '#shared/utils/calendar'
-import { CALENDAR_HORIZON_DAYS, calendarHorizon, expandEvents, placeCalendarEvents, resolveCalendarAccount } from '#shared/utils/calendar'
+import type { CalendarOccurrence, CalendarSeriesAssignment } from '#shared/utils/calendar'
+import { CALENDAR_HORIZON_DAYS, calendarHorizon, expandEvents, placeCalendarEvents, resolveCalendarAssignment } from '#shared/utils/calendar'
 import type { IsoDate } from '#shared/utils/time'
 import { addDays, today } from '#shared/utils/time'
 
@@ -124,12 +124,14 @@ export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: 
     status: block.status,
     note: block.note,
   }
-  const [eventsInRange, blocksInRange, exceptions, accounts] = await Promise.all([
+  const [eventsInRange, blocksInRange, exceptions, accounts, seriesAssignments] = await Promise.all([
     db.select(eventColumns).from(calendarEvent).where(and(gte(calendarEvent.date, from), lte(calendarEvent.date, rangeTo))),
     db.select(blockColumns).from(block).where(and(gte(block.date, from), lte(block.date, rangeTo))),
     db.select().from(calendarException),
     db.select({ id: account.id, aliases: account.aliases, status: account.status }).from(account),
+    db.select().from(calendarSeriesAssignment),
   ])
+  const seriesAssignmentMap = new Map<string, CalendarSeriesAssignment>(seriesAssignments.map(series => [series.uid, series]))
 
   const blockKeys = blocksInRange.flatMap(existingBlock => existingBlock.calendarKey ? [existingBlock.calendarKey] : [])
   const eventKeys = eventsInRange.map(event => event.key)
@@ -162,17 +164,20 @@ export async function materializeCalendar(from: IsoDate, to: IsoDate, settings: 
         await tx.update(block).set({ date: change.date, start: change.start, end: change.end, note: change.title }).where(eq(block.id, change.id))
       }
       if (create.length) {
-        await tx.insert(block).values(create.map(e => ({
-          date: e.date,
-          start: e.start,
-          end: e.end,
-          kind: 'work' as const,
-          status: 'planned' as const,
-          taskId: null,
-          accountId: resolveCalendarAccount(e.title, accounts, defaultAccountId),
-          note: e.title,
-          calendarKey: e.key,
-        }))).onConflictDoNothing()
+        await tx.insert(block).values(create.map((e) => {
+          const assignment = resolveCalendarAssignment(e, seriesAssignmentMap, accounts, defaultAccountId)
+          return {
+            date: e.date,
+            start: e.start,
+            end: e.end,
+            kind: 'work' as const,
+            status: 'planned' as const,
+            taskId: assignment.taskId,
+            accountId: assignment.accountId,
+            note: e.title,
+            calendarKey: e.key,
+          }
+        })).onConflictDoNothing()
       }
     })
   }

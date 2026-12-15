@@ -135,6 +135,33 @@ export function resolveCalendarAccount<T extends { id: number, aliases: string[]
   return hit?.id ?? defaultAccountId
 }
 
+/** UID of the series an occurrence belongs to: the key itself for a non-recurring event, the part before `|RECURRENCE-ID` for a recurring one. */
+export function calendarSeriesUid(key: string): string {
+  const separator = key.indexOf('|')
+  return separator === -1 ? key : key.slice(0, separator)
+}
+
+export interface CalendarSeriesAssignment {
+  uid: string
+  taskId: number | null
+  accountId: number | null
+}
+
+/**
+ * Assignment of a new calendar block, in order (AC4): (1) the assignment the person chose for
+ * this event series (AC10), (2) a title alias match, (3) the default account for events.
+ */
+export function resolveCalendarAssignment<T extends { id: number, aliases: string[], status: 'active' | 'archived' }>(
+  event: CalendarOccurrence,
+  seriesAssignments: Map<string, CalendarSeriesAssignment>,
+  accounts: T[],
+  defaultAccountId: number,
+): { taskId: number | null, accountId: number } {
+  const series = seriesAssignments.get(calendarSeriesUid(event.key))
+  if (series) return { taskId: series.taskId, accountId: series.accountId ?? defaultAccountId }
+  return { taskId: null, accountId: resolveCalendarAccount(event.title, accounts, defaultAccountId) }
+}
+
 export interface CalendarExistingBlock extends TimeRange {
   id: number
   date: IsoDate
