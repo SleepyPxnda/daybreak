@@ -1,8 +1,8 @@
 {
+  "id": "34a2bd82-a852-472b-a90e-dca0243eedf1",
+  "prevId": "d41297a8-4354-45c5-ab4b-40844076963f",
   "version": "6",
   "dialect": "sqlite",
-  "id": "7ca5b280-6e62-4a95-b560-ca31e5aba9bb",
-  "prevId": "d41297a8-4354-45c5-ab4b-40844076963f",
   "tables": {
     "account": {
       "name": "account",
@@ -140,21 +140,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "calendar_key": {
-          "name": "calendar_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "calendar_detached": {
-          "name": "calendar_detached",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "text",
@@ -193,133 +178,49 @@
             "date"
           ],
           "isUnique": true
-        },
-        "block_calendar_key_uq": {
-          "name": "block_calendar_key_uq",
-          "columns": [
-            "calendar_key"
-          ],
-          "isUnique": true
         }
       },
       "foreignKeys": {
         "block_task_id_task_id_fk": {
           "name": "block_task_id_task_id_fk",
           "tableFrom": "block",
-          "tableTo": "task",
           "columnsFrom": [
             "task_id"
           ],
+          "tableTo": "task",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "block_account_id_account_id_fk": {
           "name": "block_account_id_account_id_fk",
           "tableFrom": "block",
-          "tableTo": "account",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "account",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "block_template_id_template_id_fk": {
           "name": "block_template_id_template_id_fk",
           "tableFrom": "block",
-          "tableTo": "template",
           "columnsFrom": [
             "template_id"
           ],
+          "tableTo": "template",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "calendar_event": {
-      "name": "calendar_event",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "date": {
-          "name": "date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "start": {
-          "name": "start",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "end": {
-          "name": "end",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "fetched_at": {
-          "name": "fetched_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "calendar_event_date_idx": {
-          "name": "calendar_event_date_idx",
-          "columns": [
-            "date"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "calendar_exception": {
-      "name": "calendar_exception",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -477,28 +378,28 @@
         "note_task_id_task_id_fk": {
           "name": "note_task_id_task_id_fk",
           "tableFrom": "note",
-          "tableTo": "task",
           "columnsFrom": [
             "task_id"
           ],
+          "tableTo": "task",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "note_account_id_account_id_fk": {
           "name": "note_account_id_account_id_fk",
           "tableFrom": "note",
-          "tableTo": "account",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "account",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -612,15 +513,15 @@
         "task_account_id_account_id_fk": {
           "name": "task_account_id_account_id_fk",
           "tableFrom": "task",
-          "tableTo": "account",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "account",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -715,28 +616,28 @@
         "template_task_id_task_id_fk": {
           "name": "template_task_id_task_id_fk",
           "tableFrom": "template",
-          "tableTo": "task",
           "columnsFrom": [
             "task_id"
           ],
+          "tableTo": "task",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "template_account_id_account_id_fk": {
           "name": "template_account_id_account_id_fk",
           "tableFrom": "template",
-          "tableTo": "account",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "account",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -766,15 +667,15 @@
         "template_exception_template_id_template_id_fk": {
           "name": "template_exception_template_id_template_id_fk",
           "tableFrom": "template_exception",
-          "tableTo": "template",
           "columnsFrom": [
             "template_id"
           ],
+          "tableTo": "template",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -886,28 +787,28 @@
         "todo_task_id_task_id_fk": {
           "name": "todo_task_id_task_id_fk",
           "tableFrom": "todo",
-          "tableTo": "task",
           "columnsFrom": [
             "task_id"
           ],
+          "tableTo": "task",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "todo_account_id_account_id_fk": {
           "name": "todo_account_id_account_id_fk",
           "tableFrom": "todo",
-          "tableTo": "account",
           "columnsFrom": [
             "account_id"
           ],
+          "tableTo": "account",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -977,9 +878,9 @@
   "views": {},
   "enums": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
+    "tables": {}
   },
   "internal": {
     "indexes": {}

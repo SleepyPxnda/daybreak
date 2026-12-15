@@ -27,7 +27,7 @@ Accounts & tasks, timeline, quick input for time, hours balance, day closing, re
 
   Everything snaps to the 15-minute grid. Overlaps are marked red while dragging and are not saved. Planned blocks are hatched, breaks gray; the now line shows the current time.
 - Below that the progress "Gebucht x / Soll" (booked x / target) with "geplant" (planned), the **quick input** and the buttons **Wie gestern** (copy yesterday) and **Tagesabschluss** (day closing).
-- **Cards below the timeline:** tasks in progress (as well as reminders, waiting-for and daily topics from phase 2 and pinned notes from phase 3).
+- **Cards below the timeline:** tasks in progress (as well as reminders and waiting-for from phase 2 and pinned notes from phase 3).
 
 ### Quick input (time)
 

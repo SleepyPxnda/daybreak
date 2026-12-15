@@ -175,7 +175,7 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
       </Button>
     </QuickInput>
 
-    <!-- Cards below the timeline: tasks in progress, reminders, follow-ups, daily topics -->
+    <!-- Cards below the timeline: tasks in progress, reminders, follow-ups -->
     <section class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] items-start gap-6">
       <TasksInProgress :date="date" />
       <TodoColumn />

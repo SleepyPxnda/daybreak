@@ -6,7 +6,7 @@ daybreak is part of the **cloudypanda** tool family. This phase moves the whole 
 
 Almost nothing changes in how the app is used:
 - **Header bar on every page.** It contains the quick input (`Ctrl K`) and the hours balance as a pill ("Konto ±h:mm · heute ist / soll"). Before, the hours balance was only on "Heute", and the quick input in the sidebar.
-- **Sidebar in two groups.** "Zeit" contains Heute, Woche, Übersicht and Kalender. "Arbeit" contains Merker & Daily, Notizen and Konten & Aufgaben. Einstellungen sits at the bottom. The task detail page marks "Konten & Aufgaben" as active.
+- **Sidebar in two groups.** "Zeit" contains Heute, Woche, Übersicht and Kalender. "Arbeit" contains Merker, Notizen and Konten & Aufgaben. Einstellungen sits at the bottom. The task detail page marks "Konten & Aufgaben" as active.
 - **Today.** The timeline is a card with a header. Zoom controls and progress ("Gebucht", bar, "geplant") sit inside it. "Wie gestern" and "Tagesabschluss" are in one row with the quick input.
 
 ## Business rules & decisions

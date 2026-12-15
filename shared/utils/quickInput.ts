@@ -6,7 +6,7 @@ import { isIsoDate, addDays, GRID_MIN, DAY_MIN, weekday } from './time'
 import { normalizeForComparison } from './text'
 
 // Quick input - pure parser, writes nothing.
-// Book/plan time, breaks, reminders (t), daily topics (d), waiting-for (w), notes (n).
+// Book/plan time, breaks, reminders (t), waiting-for (w), notes (n).
 
 export interface QuickInputTask {
   id: number
@@ -80,13 +80,13 @@ export type QuickInputResult =
 
 const NOTE_KIND_PREFIXES: Record<string, NoteKind> = { nm: 'meeting', np: 'problem', ni: 'info' }
 
-const TODO_PREFIXES: Record<string, TodoKind> = { t: 'reminder', d: 'daily_topic', w: 'waiting_for' }
+const TODO_PREFIXES: Record<string, TodoKind> = { t: 'reminder', w: 'waiting_for' }
 
-/** `t ...`, `d ...`, `w who: ...` - optional `bis <date>` at the end (not for daily topics). */
+/** `t ...`, `w who: ...` - optional `bis <date>` at the end. */
 function parseTodo(todoKind: TodoKind, words: string[], today: IsoDate): QuickInputTodo | { type: 'error', message: string } {
   let carryover = words
   let cutoffDate: IsoDate | undefined
-  if (todoKind !== 'daily_topic' && carryover.length >= 3 && normalizeForComparison(carryover.at(-2)!) === 'bis') {
+  if (carryover.length >= 3 && normalizeForComparison(carryover.at(-2)!) === 'bis') {
     cutoffDate = parseDateToken(carryover.at(-1)!, today, 'forward')
     if (cutoffDate) carryover = carryover.slice(0, -2)
   }

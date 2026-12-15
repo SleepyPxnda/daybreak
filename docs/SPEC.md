@@ -8,7 +8,7 @@ Code, API paths, page URLs, database names and stored values are English; only t
 |---|---|
 | Setup: Nuxt, theme, DB, Docker, CI | [phase-0-setup.md](phase-0-setup.md) |
 | Time: timeline, quick input, hours balance, templates | [phase-1-time.md](phase-1-time.md) |
-| Reminders, waiting-for, daily topics, command palette | [phase-2-reminders.md](phase-2-reminders.md) |
+| Reminders, waiting-for, command palette | [phase-2-reminders.md](phase-2-reminders.md) |
 | Notes: plain text editor, kinds, tags, search, pinning | [phase-3-notes.md](phase-3-notes.md) |
 | Calendar, vacation account, week | [phase-4-calendar.md](phase-4-calendar.md) |
 | Overview: account → task → days, balance history | [phase-5-overview.md](phase-5-overview.md) |
