@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 function localCommit(): string {
   try {
-    return execSync('git rev-parse --short=7 HEAD').toString().trim()
+    return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
   }
   catch {
     return ''
