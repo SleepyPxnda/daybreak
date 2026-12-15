@@ -65,7 +65,7 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
   }
 
   function todoPreview(t: QuickInputTodo): string {
-    const kind = TODO_KINDS.find(a => a.kind === t.todoKind)!.singular
+    const kind = t.todoKind === 'reminder' ? (t.horizon === 'long' ? 'Langzeit-Merker' : 'Merker') : TODO_KINDS.find(a => a.kind === t.todoKind)!.singular
     const split = [kind, t.person ? `${t.person}: ${t.text}` : t.text]
     if (t.cutoffDate) split.push(`${t.todoKind === 'waiting_for' ? 'nachfassen' : 'fällig'} ${dayText(t.cutoffDate)}`)
     return split.join(' · ')
@@ -115,7 +115,7 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
         text: t.text,
         person: t.person ?? null,
         ...(t.todoKind === 'waiting_for' ? { followUpDate: t.cutoffDate ?? null } : {}),
-        ...(t.todoKind === 'reminder' ? { dueDate: t.cutoffDate ?? null } : {}),
+        ...(t.todoKind === 'reminder' ? { dueDate: t.cutoffDate ?? null, horizon: t.horizon } : {}),
       },
     }), TODO_KEYS)
     if (ok) toast.success(`${todoPreview(t)} – gespeichert`)

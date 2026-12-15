@@ -5,6 +5,7 @@ import { db } from '../../db/client'
 export default defineEventHandler(async (event) => {
   const input = await readValidatedBody(event, todoCreateSchema.parse)
   const data = cleanTodo(input.kind, input)
+  if (data.kind === 'reminder' && !data.horizon) throw createError({ statusCode: 400, statusMessage: 'Horizont fehlt' })
   if (data.taskId != null || data.accountId != null) {
     Object.assign(data, await resolveAssignment({ kind: 'work', taskId: data.taskId, accountId: data.taskId ? null : data.accountId }))
   }

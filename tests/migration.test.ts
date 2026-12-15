@@ -189,6 +189,27 @@ describe('migration: remove daily topics', () => {
   })
 })
 
+const LAST_MIGRATION_BEFORE_HORIZON_INDEX = 10
+
+describe('migration: add reminder horizon', () => {
+  it('sets near for existing reminders, leaves waiting-for without a horizon', async () => {
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo(LAST_MIGRATION_BEFORE_HORIZON_INDEX) })
+    await client.batch([
+      { sql: 'INSERT INTO todo (kind, text, sort_order, created_at, done_at) VALUES (\'reminder\', \'Merker offen\', 0, \'2026-01-01T00:00:00.000Z\', NULL)' },
+      { sql: 'INSERT INTO todo (kind, text, sort_order, created_at, done_at) VALUES (\'reminder\', \'Merker erledigt\', 1, \'2026-01-02T00:00:00.000Z\', \'2026-01-03T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO todo (kind, text, person, sort_order, created_at) VALUES (\'waiting_for\', \'Warten auf\', \'Tim\', 2, \'2026-01-04T00:00:00.000Z\')' },
+    ], 'write')
+
+    await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
+
+    expect(await rows('SELECT kind, horizon FROM todo ORDER BY id')).toEqual([
+      { kind: 'reminder', horizon: 'near' },
+      { kind: 'reminder', horizon: 'near' },
+      { kind: 'waiting_for', horizon: null },
+    ])
+  })
+})
+
 describe('migrations on an empty database', () => {
   it('create exactly the tables, columns and indexes of schema.ts', async () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ageText, isDue, addWorkdays, sortTodos, daysSince } from '../shared/utils/todos'
+import { ageText, isDue, addWorkdays, effectiveHorizon, sortTodos, daysSince } from '../shared/utils/todos'
 import type { TodoBasis } from '../shared/utils/todos'
 
 const E = { targetPerDayMin: 480, workdays: [1, 2, 3, 4, 5], federalState: 'BW' }
@@ -42,5 +42,26 @@ describe('sortTodos', () => {
   it('due items on top (oldest cutoff date first), the rest by sort order', () => {
     const list = [t(1, 0), t(2, 1, '2026-09-27'), t(3, 2), t(4, 3, '2026-09-20'), t(5, 4, '2026-10-05')]
     expect(sortTodos(list, '2026-09-28').map(x => x.id)).toEqual([4, 2, 1, 3, 5])
+  })
+})
+
+describe('effectiveHorizon', () => {
+  it('near stays near', () => {
+    expect(effectiveHorizon({ horizon: 'near', dueDate: null }, '2026-09-28')).toBe('near')
+    expect(effectiveHorizon({ horizon: 'near', dueDate: '2026-12-01' }, '2026-09-28')).toBe('near')
+  })
+
+  it('long without a due date stays long', () => {
+    expect(effectiveHorizon({ horizon: 'long', dueDate: null }, '2026-09-28')).toBe('long')
+  })
+
+  it('long with a due date counts as near from 7 days before, also overdue', () => {
+    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-10-06' }, '2026-09-28')).toBe('long')
+    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-10-05' }, '2026-09-28')).toBe('near')
+    expect(effectiveHorizon({ horizon: 'long', dueDate: '2026-09-01' }, '2026-09-28')).toBe('near')
+  })
+
+  it('waiting-for (no horizon) has none', () => {
+    expect(effectiveHorizon({ horizon: null, dueDate: null }, '2026-09-28')).toBe(null)
   })
 })

@@ -10,17 +10,28 @@ export const TODO_KINDS: { kind: TodoKind, title: string, singular: string }[] =
   { kind: 'waiting_for', title: 'Warten auf', singular: 'Warten auf' },
 ]
 
+export type TodoHorizon = 'near' | 'long'
+
+export const LONG_TERM_LEAD_DAYS = 7
+
 /** Default interval for "followed up" */
 export const FOLLOW_UP_WORKDAYS = 3
 
 export interface TodoBasis {
   id: number
   kind: TodoKind
+  horizon?: TodoHorizon | null
   sortOrder: number
   followUpDate?: IsoDate | null
   dueDate?: IsoDate | null
   doneAt?: string | null
   createdAt: string
+}
+
+export function effectiveHorizon(todo: Pick<TodoBasis, 'horizon' | 'dueDate'>, today: IsoDate): TodoHorizon | null {
+  if (todo.horizon !== 'long') return todo.horizon ?? null
+  if (!todo.dueDate) return 'long'
+  return addDays(todo.dueDate, -LONG_TERM_LEAD_DAYS) <= today ? 'near' : 'long'
 }
 
 /** Next day that lies `workdayCount` regular workdays (excluding weekends/holidays) after the given date. */

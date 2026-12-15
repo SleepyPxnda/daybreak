@@ -1,6 +1,6 @@
 import type { BlockKind, BlockStatus } from './blocks'
 import type { NoteKind } from './notes'
-import type { TodoKind } from './todos'
+import type { TodoHorizon, TodoKind } from './todos'
 import type { IsoDate } from './time'
 import { isIsoDate, addDays, GRID_MIN, DAY_MIN, weekday } from './time'
 import { normalizeForComparison } from './text'
@@ -54,6 +54,7 @@ export interface QuickInputBlock {
 export interface QuickInputTodo {
   type: 'todo'
   todoKind: TodoKind
+  horizon?: TodoHorizon
   text: string
   /** Waiting-for only: text before the first ":" */
   person?: string
@@ -80,10 +81,14 @@ export type QuickInputResult =
 
 const NOTE_KIND_PREFIXES: Record<string, NoteKind> = { nm: 'meeting', np: 'problem', ni: 'info' }
 
-const TODO_PREFIXES: Record<string, TodoKind> = { t: 'reminder', w: 'waiting_for' }
+const TODO_PREFIXES: Record<string, { kind: TodoKind, horizon?: TodoHorizon }> = {
+  t: { kind: 'reminder', horizon: 'near' },
+  tl: { kind: 'reminder', horizon: 'long' },
+  w: { kind: 'waiting_for' },
+}
 
-/** `t ...`, `w who: ...` - optional `bis <date>` at the end. */
-function parseTodo(todoKind: TodoKind, words: string[], today: IsoDate): QuickInputTodo | { type: 'error', message: string } {
+/** `t ...`, `tl ...`, `w who: ...` - optional `bis <date>` at the end. */
+function parseTodo(todoKind: TodoKind, horizon: TodoHorizon | undefined, words: string[], today: IsoDate): QuickInputTodo | { type: 'error', message: string } {
   let carryover = words
   let cutoffDate: IsoDate | undefined
   if (carryover.length >= 3 && normalizeForComparison(carryover.at(-2)!) === 'bis') {
@@ -101,7 +106,7 @@ function parseTodo(todoKind: TodoKind, words: string[], today: IsoDate): QuickIn
     }
   }
   if (!text) return { type: 'error', message: 'Text fehlt' }
-  return { type: 'todo', todoKind, text, ...(person ? { person } : {}), ...(cutoffDate ? { cutoffDate } : {}) }
+  return { type: 'todo', todoKind, text, ...(horizon ? { horizon } : {}), ...(person ? { person } : {}), ...(cutoffDate ? { cutoffDate } : {}) }
 }
 
 const WEEKDAYS: Record<string, number> = { mo: 1, di: 2, mi: 3, do: 4, fr: 5, sa: 6, so: 7 }
@@ -213,8 +218,8 @@ export function parseQuickInput(input: string, ctx: QuickInputContext): QuickInp
   if (!text) return { type: 'empty' }
   let words = text.split(/\s+/)
 
-  const todoKind = TODO_PREFIXES[normalizeForComparison(words[0]!)]
-  if (todoKind) return parseTodo(todoKind, words.slice(1), ctx.today)
+  const todoPrefix = TODO_PREFIXES[normalizeForComparison(words[0]!)]
+  if (todoPrefix) return parseTodo(todoPrefix.kind, todoPrefix.horizon, words.slice(1), ctx.today)
 
   if (normalizeForComparison(words[0]!) === 'n') {
     const title = words.slice(1).join(' ')

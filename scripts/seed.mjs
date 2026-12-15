@@ -197,10 +197,14 @@ await insert('todo', [
   { kind: 'reminder', text: 'PDF-Rendering: Library-Entscheidung', task_id: 6, sort_order: 6 },
   { kind: 'reminder', text: 'Urlaubsvertretung klären', sort_order: 7 },
   { kind: 'reminder', text: 'Review GB-114 offen', task_id: 2, sort_order: 8, done_at: iso(addDays(today, -1)) },
+  { kind: 'reminder', horizon: 'long', text: 'Steuererklärung machen', due_date: addDays(today, 60), sort_order: 9 },
+  { kind: 'reminder', horizon: 'long', text: 'Konferenz-Vortrag einreichen', due_date: addDays(today, 4), sort_order: 10 },
+  { kind: 'reminder', horizon: 'long', text: 'Rust-Grundlagen lernen', sort_order: 11 },
+  { kind: 'reminder', horizon: 'long', text: 'Alte Staging-Umgebung abbauen', sort_order: 12, done_at: iso(addDays(today, -3)) },
   { kind: 'waiting_for', text: 'Freigabe Rechnungslayout', person: 'Fachbereich Finanzen', follow_up_date: addDays(today, -1), task_id: 6, sort_order: 0 },
   { kind: 'waiting_for', text: 'SSO-Zugangsdaten Testumgebung', person: 'IT-Betrieb', follow_up_date: addDays(today, 3), account_id: K.kp, sort_order: 1 },
   { kind: 'waiting_for', text: 'Budget für Rust-Schulung', person: 'Teamleitung', follow_up_date: addDays(today, 10), task_id: 8, sort_order: 2 },
-].map(t => ({ person: null, follow_up_date: null, task_id: null, account_id: null, due_date: null, done_at: null, created_at: iso(addDays(today, -7)), ...t })))
+].map(t => ({ horizon: t.kind === 'reminder' ? 'near' : null, person: null, follow_up_date: null, task_id: null, account_id: null, due_date: null, done_at: null, created_at: iso(addDays(today, -7)), ...t })))
 
 // --- Notes ---
 await insert('note', [

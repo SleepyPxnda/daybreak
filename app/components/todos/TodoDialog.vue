@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import type { TodoKind } from '#shared/utils/todos'
+import type { TodoHorizon, TodoKind } from '#shared/utils/todos'
 import { TODO_KINDS } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
 
 const props = defineProps<{ todo: TodoRow | null }>()
 const open = defineModel<boolean>('open', { default: false })
 
+const HORIZON_OPTIONS: { horizon: TodoHorizon, label: string }[] = [
+  { horizon: 'near', label: 'Zeitnah' },
+  { horizon: 'long', label: 'Langfristig' },
+]
+
 const kind = ref<TodoKind>('reminder')
+const horizon = ref<TodoHorizon>('near')
 const text = ref('')
 const person = ref('')
 const cutoffDate = ref('')
@@ -16,6 +22,7 @@ watch(open, (nowOpen) => {
   const t = props.todo
   if (!nowOpen || !t) return
   kind.value = t.kind
+  horizon.value = t.horizon ?? 'near'
   text.value = t.text
   person.value = t.person ?? ''
   cutoffDate.value = (t.kind === 'waiting_for' ? t.followUpDate : t.dueDate) ?? ''
@@ -28,6 +35,7 @@ async function save() {
     method: 'PATCH',
     body: {
       kind: kind.value,
+      horizon: kind.value === 'reminder' ? horizon.value : null,
       text: text.value,
       person: kind.value === 'waiting_for' ? person.value : null,
       followUpDate: kind.value === 'waiting_for' ? cutoffDate.value || null : null,
@@ -71,6 +79,19 @@ async function remove() {
         <div v-if="kind === 'waiting_for'" class="grid gap-2">
           <Label for="todo-person" class="text-xs font-normal text-muted-foreground">Auf wen</Label>
           <Input id="todo-person" v-model="person" class="h-9 rounded-md" placeholder="z. B. Tim" />
+        </div>
+        <div v-if="kind === 'reminder'" class="grid gap-1.5">
+          <Label class="text-xs font-normal text-muted-foreground">Horizont</Label>
+          <Select v-model="horizon">
+            <SelectTrigger class="w-full rounded-md data-[size=default]:h-9">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="option in HORIZON_OPTIONS" :key="option.horizon" :value="option.horizon">
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div class="grid gap-1.5">
           <Label for="todo-text" class="text-xs font-normal text-muted-foreground">Text</Label>

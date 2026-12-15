@@ -5,8 +5,9 @@ import TodoList from '~/components/todos/TodoList.vue'
 
 // Today cards: open reminders, waiting-for items.
 // Shows all open waiting-for items, with due ones highlighted and on top.
-const { byKind } = useOpenTodos()
-const reminder = byKind('reminder')
+const { byKind, byHorizon } = useOpenTodos()
+const reminder = byHorizon('near')
+const longTerm = byHorizon('long')
 const waitingFor = byKind('waiting_for')
 const countDue = computed(() => waitingFor.value.filter(t => isDue(t, today())).length)
 </script>
@@ -22,7 +23,14 @@ const countDue = computed(() => waitingFor.value.filter(t => isDue(t, today())).
         </span>
       </CardTitle>
     </CardHeader>
-    <TodoList kind="reminder" :todos="reminder" compact empty-text="Keine – „t …“ in der Schnelleingabe." />
+    <TodoList kind="reminder" horizon="near" :todos="reminder" compact empty-text="Keine – „t …“ in der Schnelleingabe." />
+    <NuxtLink
+      v-if="longTerm.length"
+      to="/todos#long-term"
+      class="border-t px-4 py-2 text-xs text-muted-foreground hover:underline"
+    >
+      + <span class="font-mono">{{ longTerm.length }}</span> langfristig
+    </NuxtLink>
   </Card>
 
   <Card class="gap-0 py-0">

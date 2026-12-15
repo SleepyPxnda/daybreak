@@ -1,27 +1,32 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { GripVertical, Plus } from '@lucide/vue'
+import { ArrowRightLeft, GripVertical, Plus } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { parseQuickInput } from '#shared/utils/quickInput'
-import type { TodoKind } from '#shared/utils/todos'
+import type { TodoHorizon, TodoKind } from '#shared/utils/todos'
 import { ageText, isDue, cutoffDate, daysSince } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
 import TodoDialog from './TodoDialog.vue'
 
 const props = defineProps<{
   kind: TodoKind
+  horizon?: TodoHorizon
   todos: TodoRow[]
   /** Compact (today page side column): no sorting and no input field */
   compact?: boolean
   emptyText?: string
 }>()
 
-const PREFIX: Record<TodoKind, string> = { reminder: 't', waiting_for: 'w' }
+const prefix = computed(() => {
+  if (props.kind === 'waiting_for') return 'w'
+  return props.horizon === 'long' ? 'tl' : 't'
+})
 const PLACEHOLDERS: Record<TodoKind, string> = {
   reminder: 'Merker hinzufügen … (bis fr)',
   waiting_for: 'Tim: PR-Review … (bis fr)',
 }
+const HORIZON_MOVE_LABEL: Record<TodoHorizon, string> = { near: 'Nach Langfristig', long: 'Nach Zeitnah' }
 
 const todayDate = today()
 
@@ -80,7 +85,7 @@ async function followedUp(t: TodoRow) {
 // Input field uses the same parser as the quick input (who: ..., until fri)
 const newText = ref('')
 async function add() {
-  const r = parseQuickInput(`${PREFIX[props.kind]} ${newText.value}`, { today: todayDate, tasks: [], accounts: [] })
+  const r = parseQuickInput(`${prefix.value} ${newText.value}`, { today: todayDate, tasks: [], accounts: [] })
   if (r.type !== 'todo') return
   const ok = await runAction(() => api('/api/todos', {
     method: 'POST',
@@ -89,10 +94,17 @@ async function add() {
       text: r.text,
       person: r.person ?? null,
       ...(r.todoKind === 'waiting_for' ? { followUpDate: r.cutoffDate ?? null } : {}),
-      ...(r.todoKind === 'reminder' ? { dueDate: r.cutoffDate ?? null } : {}),
+      ...(r.todoKind === 'reminder' ? { dueDate: r.cutoffDate ?? null, horizon: r.horizon } : {}),
     },
   }), TODO_KEYS)
   if (ok) newText.value = ''
+}
+
+async function moveHorizon(t: TodoRow) {
+  if (!t.horizon) return
+  const target = t.horizon === 'near' ? 'long' : 'near'
+  const ok = await runAction(() => api(`/api/todos/${t.id}`, { method: 'PATCH', body: { horizon: target } }), TODO_KEYS)
+  if (ok) toast.success(`${HORIZON_MOVE_LABEL[t.horizon]} verschoben`)
 }
 
 const dialog = ref(false)
@@ -141,6 +153,7 @@ function cutoffDateText(t: TodoRow): string | undefined {
       <button type="button" class="min-w-0 flex-1 text-left" @click="edit(t)">
         <div class="wrap-anywhere">
           <span v-if="t.person" class="text-muted-foreground">{{ t.person }}: </span>{{ t.text }}
+          <span v-if="horizon === 'near' && t.horizon === 'long'" class="ml-1.5 text-xs text-muted-foreground">langfristig</span>
         </div>
         <div
           v-if="kind === 'waiting_for' || cutoffDateText(t) || t.taskTitle || t.accountName"
@@ -165,6 +178,17 @@ function cutoffDateText(t: TodoRow): string | undefined {
         @click="followedUp(t)"
       >
         Nachgefasst
+      </Button>
+      <Button
+        v-if="kind === 'reminder' && !compact && t.horizon"
+        size="icon"
+        variant="ghost"
+        class="size-7 shrink-0"
+        :aria-label="HORIZON_MOVE_LABEL[t.horizon]"
+        :title="HORIZON_MOVE_LABEL[t.horizon]"
+        @click="moveHorizon(t)"
+      >
+        <ArrowRightLeft />
       </Button>
     </div>
 

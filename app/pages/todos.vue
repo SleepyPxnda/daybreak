@@ -3,17 +3,23 @@ import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { AlarmClock, ChevronRight, Trash2 } from '@lucide/vue'
 import { isDue, TODO_KINDS } from '#shared/utils/todos'
+import type { TodoRow } from '~/composables/useTodos'
 import TodoList from '~/components/todos/TodoList.vue'
 
 useHead({ title: 'Merker · daybreak' })
 
-const { byKind } = useOpenTodos()
-const lists = TODO_KINDS.map(a => ({ ...a, todos: byKind(a.kind) }))
+const { byKind, byHorizon } = useOpenTodos()
+const lists = [
+  { key: 'near', kind: 'reminder' as const, horizon: 'near' as const, title: 'Zeitnah', todos: byHorizon('near') },
+  { key: 'long', kind: 'reminder' as const, horizon: 'long' as const, title: 'Langfristig', todos: byHorizon('long') },
+  { key: 'waiting_for', kind: 'waiting_for' as const, title: 'Warten auf', todos: byKind('waiting_for') },
+]
 const waitingFor = byKind('waiting_for')
 const dueWaitingFor = computed(() => waitingFor.value.filter(t => isDue(t, today())).length)
 
 const Empty: Record<string, string> = {
-  reminder: 'Nichts im Kopf behalten – schön.',
+  near: 'Nichts im Kopf behalten – schön.',
+  long: 'Nichts Langfristiges im Kopf behalten.',
   waiting_for: 'Du wartest auf niemanden.',
 }
 
@@ -29,7 +35,10 @@ watch(archiveOpen, (nowOpen) => {
   if (nowOpen) loadArchive()
 })
 
-const kindTitle = (kind: string) => TODO_KINDS.find(a => a.kind === kind)?.singular ?? kind
+function kindTitle(t: TodoRow): string {
+  if (t.kind === 'reminder' && t.horizon === 'long') return 'Langzeit-Merker'
+  return TODO_KINDS.find(a => a.kind === t.kind)?.singular ?? t.kind
+}
 
 async function reopen(id: number) {
   await runAction(() => api(`/api/todos/${id}`, { method: 'PATCH', body: { done: false } }), TODO_KEYS)
@@ -52,7 +61,7 @@ async function remove(id: number) {
     </div>
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-6">
-      <Card v-for="l in lists" :key="l.kind" class="gap-0 py-0">
+      <Card v-for="l in lists" :id="l.key === 'long' ? 'long-term' : undefined" :key="l.key" class="gap-0 py-0">
         <CardHeader>
           <CardTitle class="flex items-center justify-between gap-2">
             {{ l.title }}
@@ -66,7 +75,7 @@ async function remove(id: number) {
             <span v-else class="font-mono text-xs font-normal text-muted-foreground">{{ l.todos.value.length }}</span>
           </CardTitle>
         </CardHeader>
-        <TodoList :kind="l.kind" :todos="l.todos.value" :empty-text="Empty[l.kind]" />
+        <TodoList :kind="l.kind" :horizon="l.horizon" :todos="l.todos.value" :empty-text="Empty[l.key]" />
       </Card>
     </div>
 
@@ -95,7 +104,7 @@ async function remove(id: number) {
           class="flex min-h-11 items-center gap-2.5 border-b px-4 py-1.5 text-sm last:border-b-0"
         >
           <span class="inline-flex h-[22px] w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-            {{ kindTitle(t.kind) }}
+            {{ kindTitle(t) }}
           </span>
           <span class="min-w-0 flex-1 truncate text-muted-foreground line-through">
             <template v-if="t.person">{{ t.person }}: </template>{{ t.text }}
