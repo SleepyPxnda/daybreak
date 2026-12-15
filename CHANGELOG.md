@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.10.0 · 2026-12-15
+
 - The sidebar footer now shows the running app version (`v<x.y.z>`), linking to its GitHub release notes; a local build without a release tag shows `dev · <commit>` instead.
 
 ## v1.9.0 · 2026-12-15
