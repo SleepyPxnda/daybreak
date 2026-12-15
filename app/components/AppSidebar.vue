@@ -23,8 +23,12 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from '@/components/ui/sidebar'
+import { appVersionTooltip } from '#shared/utils/version'
+import AppVersion from '~/components/cp/AppVersion.vue'
 
 const route = useRoute()
+const config = useRuntimeConfig()
+const lockupTooltip = appVersionTooltip('daybreak', config.public.appVersion, config.public.appCommit)
 
 const groups = [
   {
@@ -63,7 +67,7 @@ const entryClass = 'h-9 text-muted-foreground data-active:bg-primary/12 data-act
       <SidebarMenu>
         <SidebarMenuItem>
           <!-- Lockup: cloud icon + tool name in accent color (Geist Mono). Collapsed: icon only. -->
-          <SidebarMenuButton size="lg" as-child class="h-10 hover:bg-transparent group-data-[collapsible=icon]:justify-center">
+          <SidebarMenuButton size="lg" as-child class="h-10 hover:bg-transparent group-data-[collapsible=icon]:justify-center" :tooltip="lockupTooltip">
             <NuxtLink to="/">
               <AppLogo class="size-7! shrink-0" />
               <span class="font-mono text-base font-medium tracking-[-0.01em] text-primary group-data-[collapsible=icon]:hidden">daybreak</span>
@@ -100,6 +104,7 @@ const entryClass = 'h-9 text-muted-foreground data-active:bg-primary/12 data-act
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
+      <AppVersion repo="SleepyPxnda/daybreak" class="mt-2 group-data-[collapsible=icon]:hidden" />
     </SidebarFooter>
     <SidebarRail />
   </Sidebar>

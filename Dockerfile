@@ -17,11 +17,15 @@ COPY . .
 RUN pnpm build
 
 FROM node:22-slim AS runtime
+ARG APP_VERSION=""
+ARG APP_COMMIT=""
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
     DATABASE_URL=file:/data/daybreak.db \
-    TZ=Europe/Berlin
+    TZ=Europe/Berlin \
+    NUXT_PUBLIC_APP_VERSION=$APP_VERSION \
+    NUXT_PUBLIC_APP_COMMIT=$APP_COMMIT
 WORKDIR /app
 
 COPY --from=build --chown=node:node /app/.output ./.output
