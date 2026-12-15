@@ -61,6 +61,10 @@ export const block = sqliteTable('block', {
   accountId: integer('account_id').references(() => account.id),
   note: text('note'),
   templateId: integer('template_id').references(() => template.id, { onDelete: 'set null' }),
+  calendarKey: text('calendar_key'),
+  calendarDetached: integer('calendar_detached', { mode: 'boolean' }).notNull().default(false),
+  /** Marks a single occurrence reassigned on its own - later series-wide reassignments do not overwrite it */
+  calendarAssignmentOverride: integer('calendar_assignment_override', { mode: 'boolean' }).notNull().default(false),
   createdAt: createdAt(),
 }, t => [
   index('block_date_idx').on(t.date),
@@ -68,7 +72,33 @@ export const block = sqliteTable('block', {
   index('block_account_idx').on(t.accountId),
   // SQLite treats NULLs as distinct, so this only applies where the template id is set
   uniqueIndex('block_template_date_uq').on(t.templateId, t.date),
+  // SQLite treats NULLs as distinct, so this only applies where the calendar key is set
+  uniqueIndex('block_calendar_key_uq').on(t.calendarKey),
 ])
+
+export const calendarEvent = sqliteTable('calendar_event', {
+  /** UID|RECURRENCE-ID, or UID for a non-recurring event */
+  key: text('key').primaryKey(),
+  date: text('date').notNull(),
+  start: integer('start').notNull(),
+  end: integer('end').notNull(),
+  title: text('title').notNull(),
+  fetchedAt: text('fetched_at').notNull(),
+}, t => [
+  index('calendar_event_date_idx').on(t.date),
+])
+
+export const calendarException = sqliteTable('calendar_exception', {
+  /** Occurrence deleted in daybreak - not recreated on the next fetch */
+  key: text('key').primaryKey(),
+})
+
+export const calendarSeriesAssignment = sqliteTable('calendar_series_assignment', {
+  /** Event UID - the whole series for a recurring event, the one event for a non-recurring one */
+  uid: text('uid').primaryKey(),
+  taskId: integer('task_id').references(() => task.id, { onDelete: 'cascade' }),
+  accountId: integer('account_id').references(() => account.id, { onDelete: 'cascade' }),
+})
 
 export const day = sqliteTable('day', {
   date: text('date').primaryKey(),

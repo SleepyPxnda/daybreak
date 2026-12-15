@@ -12,6 +12,8 @@ export interface TimelineBlock {
   accountId: number | null
   note: string | null
   templateId: number | null
+  calendarKey: string | null
+  calendarDetached: boolean
   taskKey: string | null
   taskTitle: string | null
   accountName: string | null
@@ -19,13 +21,24 @@ export interface TimelineBlock {
   templateName: string | null
 }
 
+/** A calendar event not placed on the timeline because the slot was occupied (notice dialog). */
+export interface CalendarConflict {
+  key: string
+  date: string
+  start: number
+  end: number
+  title: string
+  occupiedBy: string
+}
+
 /**
  * Task title (or key + title), otherwise account name; breaks are titled "Pause".
- * Appointments of named recurring blocks show the template name (e.g. "Daily").
+ * Appointments of named recurring blocks show the template name (e.g. "Daily"), calendar blocks the event title.
  */
-export function blockTitle(b: Pick<TimelineBlock, 'kind' | 'taskKey' | 'taskTitle' | 'accountName' | 'templateName'>): string {
+export function blockTitle(b: Pick<TimelineBlock, 'kind' | 'taskKey' | 'taskTitle' | 'accountName' | 'templateName' | 'calendarKey' | 'note'>): string {
   if (b.kind === 'break') return 'Pause'
   if (b.templateName) return b.templateName
+  if (b.calendarKey && b.note) return b.note
   if (b.taskTitle) return b.taskKey ? `${b.taskKey} ${b.taskTitle}` : b.taskTitle
   return b.accountName ?? '–'
 }

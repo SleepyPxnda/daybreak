@@ -31,6 +31,15 @@ export const settingsSchema = z.object({
   bookingNotificationGapMin: z.number().int().min(30).max(480).multipleOf(15),
   /** From this time of day notify about missing time against the target */
   bookingNotificationEndOfDay: timeSchema,
+  /** Account calendar events are assigned to when no alias in the title matches */
+  calendarAccountId: z.number().int().positive().nullable(),
+  /** ISO timestamp of the last successful calendar fetch */
+  calendarFetchedAt: z.string().nullable(),
+  /** Number of events from the last successful calendar fetch */
+  calendarEventCount: z.number().int().min(0).nullable(),
+  calendarSkippedCount: z.number().int().min(0).nullable(),
+  /** Message of the last failed calendar fetch (cleared on the next success) */
+  calendarError: z.string().nullable(),
 })
 
 export type Settings = z.infer<typeof settingsSchema>
@@ -48,4 +57,9 @@ export const DEFAULT_SETTINGS: Omit<Settings, 'balanceStart'> = {
   bookingNotificationsEnabled: false,
   bookingNotificationGapMin: 120,
   bookingNotificationEndOfDay: 990,
+  calendarAccountId: null,
+  calendarFetchedAt: null,
+  calendarEventCount: null,
+  calendarSkippedCount: null,
+  calendarError: null,
 }

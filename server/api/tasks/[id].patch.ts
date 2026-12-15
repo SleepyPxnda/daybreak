@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { task, block, account, template } from '../../db/schema'
+import { task, block, account, template, calendarSeriesAssignment } from '../../db/schema'
 import { db } from '../../db/client'
 
 const schema = taskFields.partial()
@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
       if (data.accountId !== undefined && data.accountId !== previous.accountId) {
         await tx.update(block).set({ accountId: data.accountId }).where(eq(block.taskId, id))
         await tx.update(template).set({ accountId: data.accountId }).where(eq(template.taskId, id))
+        await tx.update(calendarSeriesAssignment).set({ accountId: data.accountId }).where(eq(calendarSeriesAssignment.taskId, id))
       }
       return created!
     })

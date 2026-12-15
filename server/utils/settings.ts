@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import { settings } from '../db/schema'
 import { db } from '../db/client'
 import type { Settings } from '#shared/utils/settings'
@@ -31,6 +32,10 @@ export async function loadSettings(): Promise<Settings> {
 export async function saveSettings(part: Partial<Settings>): Promise<Settings> {
   const entries = Object.entries(part).filter(([, value]) => value !== undefined)
   for (const [key, value] of entries) {
+    if (value === null) {
+      await db.delete(settings).where(eq(settings.key, key))
+      continue
+    }
     await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } })
   }
   return loadSettings()
