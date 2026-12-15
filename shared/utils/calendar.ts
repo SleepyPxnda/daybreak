@@ -76,51 +76,107 @@ function instantOf(time: ICAL.Time, tzid: string | undefined, fallbackTimeZone: 
   return wallClock - utcOffsetMs(guess, timeZone)
 }
 
+export class CalendarFormatError extends Error {}
+
+export interface CalendarExpansion {
+  events: CalendarOccurrence[]
+  skipped: string[]
+}
+
+const CALENDAR_COMPONENT_PATTERN = /^BEGIN:(VEVENT|VTIMEZONE)\r?\n[\s\S]*?^END:\1\r?$/gim
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+export function looksLikeHtml(contentType: string | null, body: string): boolean {
+  return /text\/html/i.test(contentType ?? '') || body.trimStart().startsWith('<')
+}
+
+function parseCalendar(icsText: string): { calendar: ICAL.Component, skipped: string[] } {
+  if (!/^BEGIN:VCALENDAR\r?$/im.test(icsText)) throw new CalendarFormatError('BEGIN:VCALENDAR missing')
+  try {
+    return { calendar: new ICAL.Component(ICAL.parse(icsText)), skipped: [] }
+  }
+  catch {
+    const calendar = new ICAL.Component('vcalendar')
+    const skipped: string[] = []
+    for (const [chunk, name] of icsText.matchAll(CALENDAR_COMPONENT_PATTERN)) {
+      try {
+        const wrapped = new ICAL.Component(ICAL.parse(`BEGIN:VCALENDAR\r\n${chunk}\r\nEND:VCALENDAR\r\n`))
+        for (const subcomponent of wrapped.getAllSubcomponents()) calendar.addSubcomponent(subcomponent)
+      }
+      catch (error) {
+        if (name!.toUpperCase() === 'VEVENT') skipped.push(errorMessage(error))
+      }
+    }
+    return { calendar, skipped }
+  }
+}
+
+function expandEvent(vevent: ICAL.Component, from: IsoDate, to: IsoDate, timeZone: string): CalendarOccurrence[] {
+  const event = new ICAL.Event(vevent)
+  const result: CalendarOccurrence[] = []
+  const iterator = event.iterator()
+  let next: ICAL.Time | null
+  let guard = 0
+  while ((next = iterator.next()) && guard++ < MAX_OCCURRENCES_PER_EVENT) {
+    const details = event.getOccurrenceDetails(next)
+    const startTzid = tzidOf(details.item, 'dtstart')
+    const startInstant = instantOf(details.startDate, startTzid, timeZone)
+    const zoned = zonedDateAndMinutes(startInstant, timeZone)
+    if (zoned.date > to) break
+    if (zoned.date < from) continue
+    if (details.startDate.isDate) continue // all-day
+    if (details.item.component.getFirstPropertyValue('status') === 'CANCELLED') continue
+
+    const start = roundToGrid(zoned.minutes)
+    const durationMin = (instantOf(details.endDate, tzidOf(details.item, 'dtend') ?? startTzid, timeZone) - startInstant) / 60_000
+    let end = roundToGrid(Math.min(zoned.minutes + durationMin, DAY_MIN))
+    if (end - start < GRID_MIN) end = Math.min(start + GRID_MIN, DAY_MIN)
+    if (end <= start) continue
+
+    result.push({
+      key: event.isRecurring() ? `${event.uid}|${details.recurrenceId.toString()}` : event.uid,
+      date: zoned.date,
+      start,
+      end,
+      title: details.item.summary ?? '',
+    })
+  }
+  return result
+}
+
 /**
  * Expands every VEVENT of an ICS calendar (including recurrence, EXDATE and moved
  * RECURRENCE-ID occurrences) into plain occurrences in `[from, to]` (both inclusive),
  * converted to `timeZone`. Cancelled and all-day occurrences are skipped; occurrences
- * spanning midnight are cut at the day end. Pure - parses only, writes nothing.
+ * spanning midnight are cut at the day end. An event that cannot be read is skipped and
+ * its error message listed in `skipped`; only a text without VCALENDAR throws
+ * `CalendarFormatError`. Pure - parses only, writes nothing.
  */
-export function expandEvents(icsText: string, from: IsoDate, to: IsoDate, timeZone: string): CalendarOccurrence[] {
-  const component = new ICAL.Component(ICAL.parse(icsText))
-  for (const vtimezone of component.getAllSubcomponents('vtimezone')) {
-    ICAL.TimezoneService.register(vtimezone)
-  }
-
-  const result: CalendarOccurrence[] = []
-  for (const vevent of component.getAllSubcomponents('vevent')) {
-    if (vevent.hasProperty('recurrence-id')) continue // handled as an exception of its master below
-    const event = new ICAL.Event(vevent)
-    const iterator = event.iterator()
-    let next: ICAL.Time | null
-    let guard = 0
-    while ((next = iterator.next()) && guard++ < MAX_OCCURRENCES_PER_EVENT) {
-      const details = event.getOccurrenceDetails(next)
-      const startTzid = tzidOf(details.item, 'dtstart')
-      const startInstant = instantOf(details.startDate, startTzid, timeZone)
-      const zoned = zonedDateAndMinutes(startInstant, timeZone)
-      if (zoned.date > to) break
-      if (zoned.date < from) continue
-      if (details.startDate.isDate) continue // all-day
-      if (details.item.component.getFirstPropertyValue('status') === 'CANCELLED') continue
-
-      const start = roundToGrid(zoned.minutes)
-      const durationMin = (instantOf(details.endDate, tzidOf(details.item, 'dtend') ?? startTzid, timeZone) - startInstant) / 60_000
-      let end = roundToGrid(Math.min(zoned.minutes + durationMin, DAY_MIN))
-      if (end - start < GRID_MIN) end = Math.min(start + GRID_MIN, DAY_MIN)
-      if (end <= start) continue
-
-      result.push({
-        key: event.isRecurring() ? `${event.uid}|${details.recurrenceId.toString()}` : event.uid,
-        date: zoned.date,
-        start,
-        end,
-        title: details.item.summary ?? '',
-      })
+export function expandEvents(icsText: string, from: IsoDate, to: IsoDate, timeZone: string): CalendarExpansion {
+  const { calendar, skipped } = parseCalendar(icsText)
+  for (const vtimezone of calendar.getAllSubcomponents('vtimezone')) {
+    try {
+      ICAL.TimezoneService.register(vtimezone)
+    }
+    catch {
+      continue
     }
   }
-  return result
+
+  const events: CalendarOccurrence[] = []
+  for (const vevent of calendar.getAllSubcomponents('vevent')) {
+    if (vevent.hasProperty('recurrence-id')) continue // handled as an exception of its master below
+    try {
+      events.push(...expandEvent(vevent, from, to, timeZone))
+    }
+    catch (error) {
+      skipped.push(errorMessage(error))
+    }
+  }
+  return { events, skipped }
 }
 
 /** If a word of the title equals an alias of an active account (case-insensitive), it is the match. */

@@ -2,8 +2,8 @@ import { and, eq, gt, gte, inArray, isNotNull, lt, lte, or } from 'drizzle-orm'
 import { account, block, calendarEvent, calendarException, calendarSeriesAssignment, settings as settingsTable } from '../db/schema'
 import { db } from '../db/client'
 import type { Settings } from '#shared/utils/settings'
-import type { CalendarOccurrence, CalendarSeriesAssignment } from '#shared/utils/calendar'
-import { CALENDAR_HORIZON_DAYS, calendarHorizon, expandEvents, placeCalendarEvents, resolveCalendarAssignment } from '#shared/utils/calendar'
+import type { CalendarExpansion, CalendarOccurrence, CalendarSeriesAssignment } from '#shared/utils/calendar'
+import { CALENDAR_HORIZON_DAYS, calendarHorizon, expandEvents, looksLikeHtml, placeCalendarEvents, resolveCalendarAssignment } from '#shared/utils/calendar'
 import type { IsoDate } from '#shared/utils/time'
 import { addDays, today } from '#shared/utils/time'
 
@@ -21,7 +21,7 @@ export async function saveCalendarUrl(url: string | null): Promise<void> {
   if (url === null) {
     await db.delete(settingsTable).where(eq(settingsTable.key, CALENDAR_URL_KEY))
     await db.delete(calendarEvent)
-    await saveSettings({ calendarFetchedAt: null, calendarEventCount: null, calendarError: null })
+    await saveSettings({ calendarFetchedAt: null, calendarEventCount: null, calendarSkippedCount: null, calendarError: null })
     return
   }
   await db.insert(settingsTable).values({ key: CALENDAR_URL_KEY, value: url })
@@ -62,12 +62,14 @@ async function fetchAndCacheCalendar(): Promise<RefreshResult> {
   lastAttemptAt = Date.now()
   const fetchUrl = url.replace(/^webcal:\/\//i, 'https://')
   let icsText: string
+  let contentType: string | null
   try {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
     try {
       const response = await fetch(fetchUrl, { signal: controller.signal })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      contentType = response.headers.get('content-type')
       icsText = await response.text()
     } finally {
       clearTimeout(timeout)
@@ -78,23 +80,32 @@ async function fetchAndCacheCalendar(): Promise<RefreshResult> {
     return { fetchedAt: null, count: null, error }
   }
 
+  if (looksLikeHtml(contentType, icsText)) {
+    const error = 'Das ist der HTML-Link – bitte den ICS-Link aus „Kalender veröffentlichen“ nehmen'
+    await saveSettings({ calendarError: error })
+    return { fetchedAt: null, count: null, error }
+  }
+
   const from = today()
   const to = addDays(from, CALENDAR_HORIZON_DAYS)
-  let events: CalendarOccurrence[]
+  let expansion: CalendarExpansion
   try {
-    events = expandEvents(icsText, from, to, TIME_ZONE)
-  } catch {
+    expansion = expandEvents(icsText, from, to, TIME_ZONE)
+  } catch (parseError) {
+    console.warn('[daybreak] Kalender: keine gültige ICS-Datei', parseError instanceof Error ? parseError.message : parseError)
     const error = 'Keine gültige ICS-Datei'
     await saveSettings({ calendarError: error })
     return { fetchedAt: null, count: null, error }
   }
+  const { events, skipped } = expansion
+  if (skipped.length) console.warn(`[daybreak] Kalender: ${skipped.length} Termin(e) übersprungen`, skipped)
 
   const fetchedAt = new Date().toISOString()
   await db.transaction(async (tx) => {
     await tx.delete(calendarEvent)
     if (events.length) await tx.insert(calendarEvent).values(events.map(e => ({ ...e, fetchedAt })))
   })
-  await saveSettings({ calendarFetchedAt: fetchedAt, calendarEventCount: events.length, calendarError: null })
+  await saveSettings({ calendarFetchedAt: fetchedAt, calendarEventCount: events.length, calendarSkippedCount: skipped.length, calendarError: null })
   return { fetchedAt, count: events.length, error: null }
 }
 

@@ -388,7 +388,9 @@ const archiveOpen = ref(false)
             <span class="text-destructive">{{ settings.calendarError }}</span>
           </p>
           <p v-else-if="calendarFetchedAtText" class="text-sm text-muted-foreground">
-            Zuletzt abgerufen: {{ calendarFetchedAtText }} · {{ settings?.calendarEventCount ?? 0 }} Termine
+            Zuletzt abgerufen: {{ calendarFetchedAtText }} · {{ settings?.calendarEventCount ?? 0 }} Termine<template v-if="settings?.calendarSkippedCount">
+              · {{ settings.calendarSkippedCount }} übersprungen
+            </template>
           </p>
         </div>
       </section>

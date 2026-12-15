@@ -3,7 +3,7 @@ import { settingsSchema } from '#shared/utils/settings'
 
 const CALENDAR_URL_PATTERN = /^(https:\/\/|webcal:\/\/)\S+$/i
 
-const schema = settingsSchema.omit({ calendarFetchedAt: true, calendarEventCount: true, calendarError: true }).partial()
+const schema = settingsSchema.omit({ calendarFetchedAt: true, calendarEventCount: true, calendarSkippedCount: true, calendarError: true }).partial()
   .extend({ calendarUrl: z.string().trim().regex(CALENDAR_URL_PATTERN, 'Kalender-URL muss mit https:// oder webcal:// beginnen').nullable().optional() })
   .refine(e => e.timelineFrom === undefined || e.timelineTo === undefined || e.timelineFrom < e.timelineTo, 'Timeline: Beginn vor Ende')
 

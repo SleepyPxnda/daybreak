@@ -37,6 +37,7 @@ export const settingsSchema = z.object({
   calendarFetchedAt: z.string().nullable(),
   /** Number of events from the last successful calendar fetch */
   calendarEventCount: z.number().int().min(0).nullable(),
+  calendarSkippedCount: z.number().int().min(0).nullable(),
   /** Message of the last failed calendar fetch (cleared on the next success) */
   calendarError: z.string().nullable(),
 })
@@ -59,5 +60,6 @@ export const DEFAULT_SETTINGS: Omit<Settings, 'balanceStart'> = {
   calendarAccountId: null,
   calendarFetchedAt: null,
   calendarEventCount: null,
+  calendarSkippedCount: null,
   calendarError: null,
 }

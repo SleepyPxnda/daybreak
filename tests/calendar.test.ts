@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { calendarBlockEdit, calendarHorizon, calendarSeriesUid, expandEvents, placeCalendarEvents, resolveCalendarAccount, resolveCalendarAssignment, seriesBlocksToReassign } from '../shared/utils/calendar'
+import { CalendarFormatError, calendarBlockEdit, calendarHorizon, calendarSeriesUid, expandEvents, looksLikeHtml, placeCalendarEvents, resolveCalendarAccount, resolveCalendarAssignment, seriesBlocksToReassign } from '../shared/utils/calendar'
 import type { CalendarExistingBlock, CalendarSeriesAssignment } from '../shared/utils/calendar'
 
 function fixture(name: string): string {
@@ -10,7 +10,7 @@ function fixture(name: string): string {
 
 describe('expandEvents', () => {
   it('converts a single TZID event to Berlin minutes, rounded to the 15-minute grid', () => {
-    const events = expandEvents(fixture('calendar-single.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    const events = expandEvents(fixture('calendar-single.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin').events
     expect(events).toEqual([
       { key: 'single-1@test', date: '2026-06-02', start: 540, end: 600, title: 'Sync mit Apollo' },
     ])
@@ -18,13 +18,13 @@ describe('expandEvents', () => {
 
   it('keeps the key of a non-recurring event when its time changes', () => {
     const moved = fixture('calendar-single.ics').replace('20260602T090500', '20260603T140000').replace('20260602T100500', '20260603T150000')
-    expect(expandEvents(moved, '2026-06-01', '2026-06-14', 'Europe/Berlin')).toEqual([
+    expect(expandEvents(moved, '2026-06-01', '2026-06-14', 'Europe/Berlin').events).toEqual([
       { key: 'single-1@test', date: '2026-06-03', start: 840, end: 900, title: 'Sync mit Apollo' },
     ])
   })
 
   it('expands a recurring event, skips EXDATE and a cancelled occurrence, keeps a moved occurrence', () => {
-    const events = expandEvents(fixture('calendar-recurring.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    const events = expandEvents(fixture('calendar-recurring.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin').events
     expect(events.map(e => ({ date: e.date, start: e.start, end: e.end, title: e.title }))).toEqual([
       { date: '2026-06-01', start: 570, end: 585, title: 'Daily' },
       { date: '2026-06-02', start: 570, end: 585, title: 'Daily' },
@@ -35,7 +35,7 @@ describe('expandEvents', () => {
   })
 
   it('skips all-day events, cuts a midnight-spanning event at the day end, enforces a minimum 15 minutes', () => {
-    const events = expandEvents(fixture('calendar-all-day-and-midnight.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    const events = expandEvents(fixture('calendar-all-day-and-midnight.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin').events
     expect(events).toEqual([
       { key: 'midnight-1@test', date: '2026-06-02', start: 1380, end: 1440, title: 'Über Mitternacht' },
       { key: 'rounding-1@test', date: '2026-06-02', start: 540, end: 555, title: 'Sehr kurz' },
@@ -43,7 +43,7 @@ describe('expandEvents', () => {
   })
 
   it('is limited to the given range', () => {
-    const events = expandEvents(fixture('calendar-recurring.ics'), '2026-06-04', '2026-06-04', 'Europe/Berlin')
+    const events = expandEvents(fixture('calendar-recurring.ics'), '2026-06-04', '2026-06-04', 'Europe/Berlin').events
     expect(events.map(e => e.date)).toEqual(['2026-06-04'])
   })
 
@@ -71,12 +71,50 @@ describe('expandEvents', () => {
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n')
-    const events = expandEvents(ics, '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    const events = expandEvents(ics, '2026-06-01', '2026-06-14', 'Europe/Berlin').events
     expect(events.map(e => ({ title: e.title, date: e.date, start: e.start, end: e.end }))).toEqual([
       { title: 'UTC', date: '2026-06-02', start: 540, end: 600 },
       { title: 'New York', date: '2026-06-02', start: 900, end: 930 },
       { title: 'Floating', date: '2026-06-02', start: 660, end: 690 },
     ])
+  })
+
+  it('reads an Outlook published calendar and skips only the event it cannot read', () => {
+    const { events, skipped } = expandEvents(fixture('calendar-outlook.ics'), '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    expect(events.map(e => ({ title: e.title, date: e.date, start: e.start, end: e.end }))).toEqual([
+      { title: 'Jour fixe Apollo', date: '2026-06-01', start: 540, end: 570 },
+      { title: 'Jour fixe Apollo (verschoben)', date: '2026-06-03', start: 660, end: 690 },
+      { title: 'Jour fixe Apollo', date: '2026-06-08', start: 540, end: 570 },
+      { title: 'Kundentermin', date: '2026-06-02', start: 840, end: 885 },
+      { title: 'Sync Seattle', date: '2026-06-02', start: 1020, end: 1050 },
+      { title: 'Ohne Zeitzonen-Definition', date: '2026-06-04', start: 600, end: 660 },
+    ])
+    expect(events[0]!.key).toBe('040000008200E00074C5B7101A82E00800000000A1B2C3D4E5F6D901000000000000000010000000F1E2D3C4B5A69788796A5B4C3D2E1F00|2026-06-01T09:00:00')
+    expect(skipped).toHaveLength(1)
+  })
+
+  it('skips an event with a broken line and keeps the others', () => {
+    const ics = fixture('calendar-outlook.ics')
+      .replace('RRULE:FREQ=WEEKLY;UNTIL=nicht-gueltig;BYDAY=TU', 'RRULE:FREQ=WEEKLY;BYDAY=TU')
+      .replace('SUMMARY;LANGUAGE=de-DE:Kundentermin', 'SUMMARY;LANGUAGE=de-DE:Kundentermin\r\nkeine gültige Zeile')
+    const { events, skipped } = expandEvents(ics, '2026-06-01', '2026-06-14', 'Europe/Berlin')
+    expect(events.map(e => e.title)).not.toContain('Kundentermin')
+    expect(events.filter(e => e.title === 'Kaputte Regel').map(e => e.date)).toEqual(['2026-06-02', '2026-06-09'])
+    expect(skipped).toHaveLength(1)
+  })
+
+  it('rejects only a text without VCALENDAR', () => {
+    expect(() => expandEvents('<!DOCTYPE html><html></html>', '2026-06-01', '2026-06-14', 'Europe/Berlin')).toThrow(CalendarFormatError)
+    expect(expandEvents('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n', '2026-06-01', '2026-06-14', 'Europe/Berlin')).toEqual({ events: [], skipped: [] })
+  })
+})
+
+describe('looksLikeHtml', () => {
+  it('detects an HTML page by content type or by its first character', () => {
+    expect(looksLikeHtml('text/html; charset=utf-8', 'BEGIN:VCALENDAR')).toBe(true)
+    expect(looksLikeHtml('text/calendar', '\r\n  <!DOCTYPE html>')).toBe(true)
+    expect(looksLikeHtml('text/calendar; charset=utf-8', 'BEGIN:VCALENDAR')).toBe(false)
+    expect(looksLikeHtml(null, 'BEGIN:VCALENDAR')).toBe(false)
   })
 })
 
