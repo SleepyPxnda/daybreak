@@ -29,7 +29,7 @@ const countDue = computed(() => waitingFor.value.filter(t => isDue(t, today())).
       to="/todos#long-term"
       class="border-t px-4 py-2 text-xs text-muted-foreground hover:underline"
     >
-      + {{ longTerm.length }} langfristig
+      + <span class="font-mono">{{ longTerm.length }}</span> langfristig
     </NuxtLink>
   </Card>
 
