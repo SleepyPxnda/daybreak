@@ -61,7 +61,7 @@ async function remove(id: number) {
     </div>
 
     <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] items-start gap-6">
-      <Card v-for="l in lists" :key="l.key" class="gap-0 py-0">
+      <Card v-for="l in lists" :id="l.key === 'long' ? 'long-term' : undefined" :key="l.key" class="gap-0 py-0">
         <CardHeader>
           <CardTitle class="flex items-center justify-between gap-2">
             {{ l.title }}

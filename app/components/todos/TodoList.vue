@@ -153,6 +153,7 @@ function cutoffDateText(t: TodoRow): string | undefined {
       <button type="button" class="min-w-0 flex-1 text-left" @click="edit(t)">
         <div class="wrap-anywhere">
           <span v-if="t.person" class="text-muted-foreground">{{ t.person }}: </span>{{ t.text }}
+          <span v-if="horizon === 'near' && t.horizon === 'long'" class="ml-1.5 text-xs text-muted-foreground">langfristig</span>
         </div>
         <div
           v-if="kind === 'waiting_for' || cutoffDateText(t) || t.taskTitle || t.accountName"
