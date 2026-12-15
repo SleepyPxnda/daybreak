@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v1.10.1 · 2026-12-15
+
+- Fixed: the Homeoffice/Büro toggle showed odd corners and a doubled edge on the selected segment; segments are now square inside the rounded group, the selection is shown by its tint and icon colour only, and keyboard focus uses the 2px accent ring.
+
 ## v1.10.0 · 2026-12-15
 
 - The sidebar footer now shows the running app version (`v<x.y.z>`), linking to its GitHub release notes; a local build without a release tag shows `dev · <commit>` instead.
