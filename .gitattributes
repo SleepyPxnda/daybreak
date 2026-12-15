@@ -1,3 +1,4 @@
 # LF überall – Dockerfile/Skripte laufen im Linux-Container
 * text=auto eol=lf
 *.ico binary
+tests/fixtures/calendar-outlook.ics -text
