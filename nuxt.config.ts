@@ -1,7 +1,17 @@
+import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
+
+function localCommit(): string {
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  }
+  catch {
+    return ''
+  }
+}
 
 /**
  * libsql loads its native binary dynamically (`require(`@libsql/${target}`)`), which
@@ -41,6 +51,13 @@ export default defineNuxtConfig({
   nitro: {
     externals: {
       traceInclude: libsqlNativeBinaries(),
+    },
+  },
+
+  runtimeConfig: {
+    public: {
+      appVersion: '',
+      appCommit: localCommit(),
     },
   },
 
