@@ -30,6 +30,7 @@ Also via "Schnelleingabe" at the top of the sidebar.
 - `/todos` and "Heute" group reminders by `effectiveHorizon`, not by the stored `horizon`.
 - Each reminder row on `/todos` has a move button ("Nach Langfristig" / "Nach Zeitnah") that toggles the stored horizon and moves the reminder to the end of the target list; the todo dialog has the same choice as a "Horizont" select.
 - The archive shows "Langzeit-Merker" for done long-term reminders, "Merker" otherwise.
+- The "Merker" card on "Heute" shows a muted "+ n langfristig" link below its list (hidden when n = 0, shown even with an empty near-term list) linking to `/todos#long-term`; a reminder shown in "Zeitnah" only through `effectiveHorizon` carries a small muted "langfristig" label, on both "Heute" and `/todos`.
 
 ### Reminders & waiting for (`/todos`)
 - Three lists: **Zeitnah · Langfristig (reminders, split by effective horizon) · Warten auf (waiting for)**, each with its own add field (the Langfristig field creates long-term reminders) and its own drag-and-drop order.
