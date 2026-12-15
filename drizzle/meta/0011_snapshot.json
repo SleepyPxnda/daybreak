@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0acb2c79-7e87-4401-9b46-cc0ba58d6831",
+  "id": "3aea5e70-9ce0-4c15-820b-89f8c465225c",
   "prevId": "34a2bd82-a852-472b-a90e-dca0243eedf1",
   "tables": {
     "account": {
@@ -369,7 +369,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "calendar_series_assignment_account_id_account_id_fk": {
@@ -382,7 +382,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

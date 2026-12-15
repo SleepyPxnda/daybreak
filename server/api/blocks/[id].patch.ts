@@ -1,9 +1,9 @@
-import { and, eq, gte, inArray, isNotNull, ne } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNotNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { block, calendarSeriesAssignment, templateException } from '../../db/schema'
 import { db } from '../../db/client'
 import { dateSchema, timeSchema } from '#shared/utils/settings'
-import { calendarSeriesUid } from '#shared/utils/calendar'
+import { calendarBlockEdit, seriesBlocksToReassign } from '#shared/utils/calendar'
 import { today } from '#shared/utils/time'
 
 const schema = z.object({
@@ -35,35 +35,29 @@ export default defineEventHandler(async (event) => {
 
   // Template occurrence moved to another day: remember the original day as skipped
   const moved = data.date !== undefined && data.date !== previous.date && previous.templateId != null
-  // Date, start or end change on a still following calendar block detaches it - the assignment alone does not (AC7)
-  const timeChanges = (['date', 'start', 'end'] as const).some(field => data[field] !== undefined && data[field] !== previous[field])
-  const detaches = timeChanges && previous.calendarKey != null && !previous.calendarDetached
-
-  // AC10: reassigning a calendar block remembers it for the whole event series unless marked as a single-occurrence override
-  const seriesUid = previous.calendarKey != null ? calendarSeriesUid(previous.calendarKey) : null
-  const calendarAssignmentChanged = seriesUid !== null && assignmentChanged
-    && (assignment.taskId !== previous.taskId || assignment.accountId !== previous.accountId)
-  const scope = calendarAssignmentScope ?? 'series'
+  const calendarEdit = calendarBlockEdit(previous, { ...merged, ...assignment }, calendarAssignmentScope ?? 'series')
 
   return db.transaction(async (tx) => {
     if (moved) {
       await tx.insert(templateException).values({ templateId: previous.templateId!, date: previous.date }).onConflictDoNothing()
     }
-    if (calendarAssignmentChanged && scope === 'series') {
+    if (calendarEdit.seriesUid !== null) {
+      const seriesAssignment = { taskId: assignment.taskId ?? null, accountId: assignment.accountId ?? null }
       await tx.insert(calendarSeriesAssignment)
-        .values({ uid: seriesUid!, taskId: assignment.taskId ?? null, accountId: assignment.accountId ?? null })
-        .onConflictDoUpdate({ target: calendarSeriesAssignment.uid, set: { taskId: assignment.taskId ?? null, accountId: assignment.accountId ?? null } })
-      const siblings = await tx.select({ id: block.id, calendarKey: block.calendarKey }).from(block).where(and(
-        gte(block.date, today()),
-        eq(block.status, 'planned'),
-        eq(block.calendarDetached, false),
-        eq(block.calendarAssignmentOverride, false),
-        isNotNull(block.calendarKey),
-        ne(block.id, id),
-      ))
-      const siblingIds = siblings.filter(sibling => calendarSeriesUid(sibling.calendarKey!) === seriesUid).map(sibling => sibling.id)
+        .values({ uid: calendarEdit.seriesUid, ...seriesAssignment })
+        .onConflictDoUpdate({ target: calendarSeriesAssignment.uid, set: seriesAssignment })
+      const candidates = await tx.select({
+        id: block.id,
+        date: block.date,
+        kind: block.kind,
+        status: block.status,
+        calendarKey: block.calendarKey,
+        calendarDetached: block.calendarDetached,
+        calendarAssignmentOverride: block.calendarAssignmentOverride,
+      }).from(block).where(and(gte(block.date, today()), isNotNull(block.calendarKey)))
+      const siblingIds = seriesBlocksToReassign(candidates, calendarEdit.seriesUid, today(), id)
       if (siblingIds.length) {
-        await tx.update(block).set({ taskId: assignment.taskId, accountId: assignment.accountId }).where(inArray(block.id, siblingIds))
+        await tx.update(block).set(seriesAssignment).where(inArray(block.id, siblingIds))
       }
     }
     const [changed] = await tx.update(block).set({
@@ -71,8 +65,8 @@ export default defineEventHandler(async (event) => {
       ...assignment,
       note: data.note === undefined ? undefined : data.note || null,
       templateId: moved ? null : undefined,
-      calendarDetached: detaches ? true : undefined,
-      calendarAssignmentOverride: calendarAssignmentChanged ? scope === 'occurrence' : undefined,
+      calendarDetached: calendarEdit.detaches ? true : undefined,
+      calendarAssignmentOverride: calendarEdit.assignmentOverride,
     }).where(eq(block.id, id)).returning()
     return changed!
   })

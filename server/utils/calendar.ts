@@ -28,7 +28,7 @@ export async function saveCalendarUrl(url: string | null): Promise<void> {
     .onConflictDoUpdate({ target: settingsTable.key, set: { value: url } })
 }
 
-/** AC8: removing the URL stops fetching and removes all still planned, not detached calendar blocks from today on. */
+/** Removing the URL stops fetching and removes all still planned, not detached calendar blocks from today on. */
 export async function removeCalendarBlocks(): Promise<void> {
   const existing = await db.select({
     id: block.id,
@@ -98,7 +98,7 @@ async function fetchAndCacheCalendar(): Promise<RefreshResult> {
   return { fetchedAt, count: events.length, error: null }
 }
 
-/** AC2: fetches again when a day is loaded and the last fetch is older than 15 minutes. */
+/** Fetches again when a day is loaded and the last fetch is older than 15 minutes. */
 export async function refreshCalendarIfStale(settings: Settings): Promise<void> {
   if (!(await loadCalendarUrl())) return
   const lastFetchAt = Math.max(lastAttemptAt, settings.calendarFetchedAt ? new Date(settings.calendarFetchedAt).getTime() : 0)

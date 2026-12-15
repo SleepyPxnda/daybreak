@@ -1,5 +1,5 @@
 import ICAL from 'ical.js'
-import type { BlockStatus, TimeRange } from './blocks'
+import type { BlockKind, BlockStatus, TimeRange } from './blocks'
 import { overlaps } from './blocks'
 import type { IsoDate } from './time'
 import { GRID_MIN, DAY_MIN, addDays } from './time'
@@ -148,8 +148,8 @@ export interface CalendarSeriesAssignment {
 }
 
 /**
- * Assignment of a new calendar block, in order (AC4): (1) the assignment the person chose for
- * this event series (AC10), (2) a title alias match, (3) the default account for events.
+ * Assignment of a new calendar block, in order: (1) the assignment the person chose for
+ * this event series, (2) a title alias match, (3) the default account for events.
  */
 export function resolveCalendarAssignment<T extends { id: number, aliases: string[], status: 'active' | 'archived' }>(
   event: CalendarOccurrence,
@@ -160,6 +160,59 @@ export function resolveCalendarAssignment<T extends { id: number, aliases: strin
   const series = seriesAssignments.get(calendarSeriesUid(event.key))
   if (series) return { taskId: series.taskId, accountId: series.accountId ?? defaultAccountId }
   return { taskId: null, accountId: resolveCalendarAccount(event.title, accounts, defaultAccountId) }
+}
+
+export type CalendarAssignmentScope = 'series' | 'occurrence'
+
+export interface CalendarEditedBlock extends TimeRange {
+  date: IsoDate
+  kind: BlockKind
+  taskId: number | null
+  accountId: number | null
+}
+
+export interface CalendarBlockEdit {
+  detaches: boolean
+  seriesUid: string | null
+  assignmentOverride: boolean | undefined
+}
+
+export function calendarBlockEdit(
+  previous: CalendarEditedBlock & { calendarKey: string | null, calendarDetached: boolean },
+  next: CalendarEditedBlock,
+  scope: CalendarAssignmentScope,
+): CalendarBlockEdit {
+  if (previous.calendarKey == null) return { detaches: false, seriesUid: null, assignmentOverride: undefined }
+  const timeChanged = next.date !== previous.date || next.start !== previous.start || next.end !== previous.end
+  const assignmentChanged = next.kind === 'work' && (next.taskId !== previous.taskId || next.accountId !== previous.accountId)
+  return {
+    detaches: timeChanged && !previous.calendarDetached,
+    seriesUid: assignmentChanged && scope === 'series' ? calendarSeriesUid(previous.calendarKey) : null,
+    assignmentOverride: assignmentChanged ? scope === 'occurrence' : undefined,
+  }
+}
+
+export interface CalendarSeriesBlock {
+  id: number
+  date: IsoDate
+  kind: BlockKind
+  status: BlockStatus
+  calendarKey: string | null
+  calendarDetached: boolean
+  calendarAssignmentOverride: boolean
+}
+
+export function seriesBlocksToReassign(blocks: CalendarSeriesBlock[], seriesUid: string, today: IsoDate, editedId: number): number[] {
+  return blocks
+    .filter(block => block.id !== editedId
+      && block.date >= today
+      && block.kind === 'work'
+      && block.status === 'planned'
+      && !block.calendarDetached
+      && !block.calendarAssignmentOverride
+      && block.calendarKey != null
+      && calendarSeriesUid(block.calendarKey) === seriesUid)
+    .map(block => block.id)
 }
 
 export interface CalendarExistingBlock extends TimeRange {

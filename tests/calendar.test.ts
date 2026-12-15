@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { calendarHorizon, calendarSeriesUid, expandEvents, placeCalendarEvents, resolveCalendarAccount, resolveCalendarAssignment } from '../shared/utils/calendar'
+import { calendarBlockEdit, calendarHorizon, calendarSeriesUid, expandEvents, placeCalendarEvents, resolveCalendarAccount, resolveCalendarAssignment, seriesBlocksToReassign } from '../shared/utils/calendar'
 import type { CalendarExistingBlock, CalendarSeriesAssignment } from '../shared/utils/calendar'
 
 function fixture(name: string): string {
@@ -106,13 +106,13 @@ describe('calendarSeriesUid', () => {
   })
 })
 
-describe('resolveCalendarAssignment (AC4)', () => {
+describe('resolveCalendarAssignment', () => {
   const accounts = [
     { id: 1, aliases: ['apollo'], status: 'active' as const },
     { id: 2, aliases: ['zeus'], status: 'archived' as const },
   ]
 
-  it('uses the series assignment (AC10) before the alias match', () => {
+  it('uses the series assignment before the alias match', () => {
     const event = { key: 'daily-1@test|20260601T090000Z', date: today, start: 540, end: 600, title: 'Sync mit Apollo' }
     const seriesAssignments = new Map<string, CalendarSeriesAssignment>([['daily-1@test', { uid: 'daily-1@test', taskId: 7, accountId: null }]])
     expect(resolveCalendarAssignment(event, seriesAssignments, accounts, 9)).toEqual({ taskId: 7, accountId: 9 })
@@ -123,6 +123,64 @@ describe('resolveCalendarAssignment (AC4)', () => {
     const unmatched = { key: 'b', date: today, start: 540, end: 600, title: 'Daily' }
     expect(resolveCalendarAssignment(matched, new Map(), accounts, 9)).toEqual({ taskId: null, accountId: 1 })
     expect(resolveCalendarAssignment(unmatched, new Map(), accounts, 9)).toEqual({ taskId: null, accountId: 9 })
+  })
+})
+
+describe('calendarBlockEdit', () => {
+  const previous = { date: '2026-06-02', start: 540, end: 600, kind: 'work' as const, taskId: null, accountId: 1, calendarKey: 'daily-1@test|20260602T070000Z', calendarDetached: false }
+
+  it('keeps following the calendar when only the assignment changes and remembers it for the series', () => {
+    expect(calendarBlockEdit(previous, { ...previous, taskId: 7, accountId: 2 }, 'series'))
+      .toEqual({ detaches: false, seriesUid: 'daily-1@test', assignmentOverride: false })
+  })
+
+  it('detaches on a date, start or end change', () => {
+    expect(calendarBlockEdit(previous, { ...previous, start: 555 }, 'series').detaches).toBe(true)
+    expect(calendarBlockEdit(previous, { ...previous, end: 615 }, 'series').detaches).toBe(true)
+    expect(calendarBlockEdit(previous, { ...previous, date: '2026-06-03' }, 'series').detaches).toBe(true)
+    expect(calendarBlockEdit({ ...previous, calendarDetached: true }, { ...previous, start: 555 }, 'series').detaches).toBe(false)
+  })
+
+  it('marks a single-occurrence reassignment as override without touching the series', () => {
+    expect(calendarBlockEdit(previous, { ...previous, accountId: 2 }, 'occurrence'))
+      .toEqual({ detaches: false, seriesUid: null, assignmentOverride: true })
+  })
+
+  it('leaves series and override alone when the assignment is unchanged or the block becomes a break', () => {
+    expect(calendarBlockEdit(previous, { ...previous, accountId: 1 }, 'series'))
+      .toEqual({ detaches: false, seriesUid: null, assignmentOverride: undefined })
+    expect(calendarBlockEdit(previous, { ...previous, kind: 'break', taskId: null, accountId: null }, 'series'))
+      .toEqual({ detaches: false, seriesUid: null, assignmentOverride: undefined })
+  })
+
+  it('uses the event itself as the series of a non-recurring event and ignores blocks without calendar', () => {
+    expect(calendarBlockEdit({ ...previous, calendarKey: 'single-1@test' }, { ...previous, accountId: 2 }, 'series').seriesUid).toBe('single-1@test')
+    expect(calendarBlockEdit({ ...previous, calendarKey: null }, { ...previous, start: 555, accountId: 2 }, 'series'))
+      .toEqual({ detaches: false, seriesUid: null, assignmentOverride: undefined })
+  })
+})
+
+describe('seriesBlocksToReassign', () => {
+  const occurrence = { kind: 'work' as const, status: 'planned' as const, calendarDetached: false, calendarAssignmentOverride: false }
+  const blocks = [
+    { ...occurrence, id: 1, date: '2026-06-01', calendarKey: 'daily-1@test|20260601T070000Z' },
+    { ...occurrence, id: 2, date: '2026-06-02', calendarKey: 'daily-1@test|20260602T070000Z' },
+    { ...occurrence, id: 3, date: '2026-06-03', calendarKey: 'daily-1@test|20260603T070000Z', status: 'booked' as const },
+    { ...occurrence, id: 4, date: '2026-06-04', calendarKey: 'daily-1@test|20260604T070000Z', calendarDetached: true },
+    { ...occurrence, id: 5, date: '2026-06-05', calendarKey: 'daily-1@test|20260605T070000Z', calendarAssignmentOverride: true },
+    { ...occurrence, id: 6, date: '2026-06-08', calendarKey: 'daily-1@test|20260608T070000Z', kind: 'break' as const },
+    { ...occurrence, id: 7, date: '2026-05-29', calendarKey: 'daily-1@test|20260529T070000Z' },
+    { ...occurrence, id: 8, date: '2026-06-02', calendarKey: 'weekly-1@test|20260602T120000Z' },
+    { ...occurrence, id: 9, date: '2026-06-09', calendarKey: 'daily-1@test|20260609T070000Z' },
+  ]
+
+  it('reassigns the planned, following occurrences of the series from today on', () => {
+    expect(seriesBlocksToReassign(blocks, 'daily-1@test', today, 2)).toEqual([1, 9])
+  })
+
+  it('keeps booked, detached, overridden, past and other series blocks unchanged', () => {
+    const reassigned = seriesBlocksToReassign(blocks, 'daily-1@test', today, 2)
+    for (const id of [3, 4, 5, 6, 7, 8]) expect(reassigned).not.toContain(id)
   })
 })
 

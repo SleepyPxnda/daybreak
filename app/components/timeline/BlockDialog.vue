@@ -48,7 +48,7 @@ watch(open, (nowOpen) => {
 
 const valid = computed(() => start.value < end.value && (isBreak.value || !!assignment.value))
 const assignmentChanged = computed(() => assignment.value !== originalAssignment.value)
-const showAssignmentScope = computed(() => !!props.block?.calendarKey?.includes('|') && assignmentChanged.value)
+const showAssignmentScope = computed(() => !!props.block?.calendarKey?.includes('|') && !isBreak.value)
 
 async function save() {
   const body = {
@@ -104,7 +104,7 @@ async function remove() {
           <AssignmentPicker v-model="assignment" />
         </div>
         <div v-if="showAssignmentScope" class="flex items-center gap-2">
-          <Switch id="block-whole-series" v-model="wholeSeries" />
+          <Switch id="block-whole-series" v-model="wholeSeries" :disabled="!assignmentChanged" />
           <Label for="block-whole-series">{{ wholeSeries ? 'Ganze Serie' : 'Nur dieser Termin' }}</Label>
         </div>
         <div class="flex gap-3">

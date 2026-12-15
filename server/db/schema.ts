@@ -96,8 +96,8 @@ export const calendarException = sqliteTable('calendar_exception', {
 export const calendarSeriesAssignment = sqliteTable('calendar_series_assignment', {
   /** Event UID - the whole series for a recurring event, the one event for a non-recurring one */
   uid: text('uid').primaryKey(),
-  taskId: integer('task_id').references(() => task.id),
-  accountId: integer('account_id').references(() => account.id),
+  taskId: integer('task_id').references(() => task.id, { onDelete: 'cascade' }),
+  accountId: integer('account_id').references(() => account.id, { onDelete: 'cascade' }),
 })
 
 export const day = sqliteTable('day', {
