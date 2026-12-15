@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The sidebar footer now shows the running app version (`v<x.y.z>`), linking to its GitHub release notes; a local build without a release tag shows `dev · <commit>` instead.
+
 ## v1.9.0 · 2026-12-15
 
 - Meetings from a published calendar (ICS link, e.g. Outlook) now show up on the timeline: a new "Kalender" section in settings takes the URL and an account for unmatched meetings, and upcoming events become planned blocks (recognisable by a small calendar icon) that follow the event when it moves and are removed when it is cancelled; events that would overlap an existing block are listed in a conflicts dialog instead of being dropped. Reassigning a calendar block's account or task applies to its whole event series by default, with a per-occurrence override; a single unreadable event in the calendar is skipped (and counted) instead of rejecting the whole file, and an HTML "publish calendar" link gets its own error message.

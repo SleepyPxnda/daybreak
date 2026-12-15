@@ -34,6 +34,7 @@ Daybreak replaces slips of paper, Excel timesheets and the three note apps you w
 - **Calendar sync** (`/settings`) – paste the ICS link of a published calendar (e.g. Outlook → "Kalender veröffentlichen"). Meetings of the next 14 days show up as planned blocks on the 15-minute grid and follow the event when it moves or is cancelled; booked blocks and past days are never touched. Unmatched meetings go to a default account; reassigning one applies to its whole series. Meetings that would overlap an existing block are listed instead of dropped. Read-only – nothing is written back.
 - **Statistics** (`/statistics`) – work location share (Homeoffice/Büro) and hours per day by location, typical start and end of the day, hours per weekday and account shares month by month.
 - **Work location** – one-click Homeoffice/Büro toggle per day on "Heute" and `/week`, with month totals in the month closing.
+- **App version** – the sidebar footer shows the running release, linking to its GitHub release notes; a local build without a tag shows `dev · <commit>`.
 
 Just one dark, warm theme.
 
