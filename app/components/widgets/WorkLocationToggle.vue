@@ -14,8 +14,8 @@ const props = defineProps<{
 }>()
 
 const SEGMENTS: { value: WorkLocation, icon: typeof House, tint: string }[] = [
-  { value: 'home', icon: House, tint: 'data-[state=on]:bg-account-lavender/20 data-[state=on]:ring-1 data-[state=on]:ring-account-lavender data-[state=on]:[&_svg]:text-account-lavender' },
-  { value: 'office', icon: Building2, tint: 'data-[state=on]:bg-account-sage/20 data-[state=on]:ring-1 data-[state=on]:ring-account-sage data-[state=on]:[&_svg]:text-account-sage' },
+  { value: 'home', icon: House, tint: 'data-[state=on]:bg-account-lavender/20 data-[state=on]:[&_svg]:text-account-lavender' },
+  { value: 'office', icon: Building2, tint: 'data-[state=on]:bg-account-sage/20 data-[state=on]:[&_svg]:text-account-sage' },
 ]
 
 const disabled = computed(() => !allowsWorkLocation(props.type))
@@ -55,7 +55,7 @@ async function select(clicked: WorkLocation) {
     :disabled="disabled"
     :aria-invalid="rejected || undefined"
     :class="[
-      'inline-flex overflow-hidden rounded-md border bg-background dark:border-input dark:bg-raised aria-invalid:border-destructive dark:aria-invalid:border-destructive',
+      'inline-flex gap-0 overflow-hidden rounded-md border bg-background dark:border-input dark:bg-raised aria-invalid:border-destructive dark:aria-invalid:border-destructive',
       compact ? 'h-8' : 'h-9',
     ]"
   >
@@ -66,9 +66,9 @@ async function select(clicked: WorkLocation) {
       :aria-label="workLocationLabels[segment.value]"
       :title="workLocationLabels[segment.value]"
       :class="[
-        'flex h-full items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium text-foreground outline-none ring-inset transition-colors hover:bg-accent focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+        'flex h-full min-w-0 items-center justify-center gap-1.5 rounded-none border-0 whitespace-nowrap text-sm font-medium text-foreground outline-none ring-inset transition-colors hover:bg-accent focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
         compact ? 'px-2' : 'px-3',
-        index > 0 && 'border-l border-border dark:border-input',
+        index > 0 && 'border-l! border-border dark:border-input',
         segment.tint,
       ]"
       @click="select(segment.value)"
