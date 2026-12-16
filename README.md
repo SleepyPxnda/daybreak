@@ -14,27 +14,27 @@
 
 ![Today: timeline, quick input and reminders](docs/screenshots/today.jpg)
 
-Daybreak replaces slips of paper, Excel timesheets and the three note apps you would otherwise keep open side by side. Plan the day in the morning, book by keyboard during the day, close the day in the evening – and at the end of the month the hours per account are ready to be transferred into the company tool.
+Daybreak replaces slips of paper, Excel timesheets and the three note apps you would otherwise keep open side by side. Plan the day in the morning, book by keyboard during the day, close the day in the evening. At the end of the month, the hours per account are ready to be transferred into the company tool.
 
 > [!NOTE]
 > The UI is in German. Holidays come from [feiertagejs](https://github.com/sfakir/feiertagejs) (federal state selectable).
 
 ## Features
 
-- **Today** (`/`) – day timeline on a 15-minute grid: drag, plan, book and split blocks; "Wie gestern" (copy yesterday) and day closing.
-- **Quick input** (`Ctrl+K` / `⌘K`) – book, plan, create reminders, search and navigate with short commands, e.g. `2h GB-114 Review`, `9:00-10:30 mtg`, `plan 3h KP-57 morgen`, `tl Steuer machen`; the preview sits in a fixed line, so nothing below jumps while typing.
-- **Accounts & tasks** (`/accounts`) – account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time.
-- **Templates** – recurring appointments (daily, jour fixe …) with weekdays, interval and exceptions.
-- **Hours balance** – target/actual/balance per day, month and in total, including holidays (federal state selectable) and a history chart.
-- **Overview** (`/overview`) – booked time by account → task → day for a week, a month or a custom range; month closing for transferring into the company tool, optionally in decimal hours.
-- **Calendar & vacation** (`/calendar`) – year calendar for vacation, half days, sick days, flex days and blockers; vacation account with entitlement, carryover and a notice before the next vacation.
-- **Week** (`/week`) – timelines of all weekdays one below the other, planning by drag and drop, day and week totals with balance.
-- **Reminders & waiting for** (`/todos`) – reminders split into near-term (`t …`) and long-term (`tl …`); a long-term reminder moves up to near-term 7 days before its due date. "Heute" shows only the near-term ones plus a "+ n langfristig" hint. Waiting-for items keep a follow-up date; everything is linkable to tasks or accounts.
-- **Notes** (`/notes`) – plain-text notes in three kinds (meeting, problem, info) with kind filter, tags, search and pinned notes on the "Heute" (today) page; each task page groups its linked notes by kind. Quick input: `np GB-114 Cache läuft voll`.
-- **Calendar sync** (`/settings`) – paste the ICS link of a published calendar (e.g. Outlook → "Kalender veröffentlichen"). Meetings of the next 14 days show up as planned blocks on the 15-minute grid and follow the event when it moves or is cancelled; booked blocks and past days are never touched. Unmatched meetings go to a default account; reassigning one applies to its whole series. Meetings that would overlap an existing block are listed instead of dropped. Read-only – nothing is written back.
-- **Statistics** (`/statistics`) – work location share (Homeoffice/Büro) and hours per day by location, typical start and end of the day, hours per weekday and account shares month by month.
-- **Work location** – one-click Homeoffice/Büro toggle per day on "Heute" and `/week`, with month totals in the month closing.
-- **App version** – the sidebar footer shows the running release, linking to its GitHub release notes; a local build without a tag shows `dev · <commit>`.
+- **Today** (`/`): day timeline on a 15-minute grid: drag, plan, book and split blocks; "Wie gestern" (copy yesterday) and day closing.
+- **Quick input** (`Ctrl+K` / `⌘K`): book, plan, create reminders, search and navigate with short commands, e.g. `2h GB-114 Review`, `9:00-10:30 mtg`, `plan 3h KP-57 morgen`, `tl Steuer machen`; the preview sits in a fixed line, so nothing below jumps while typing.
+- **Accounts & tasks** (`/accounts`): account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time.
+- **Templates**: recurring appointments (daily, jour fixe …) with weekdays, interval and exceptions.
+- **Hours balance**: target/actual/balance per day, month and in total, including holidays (federal state selectable) and a history chart.
+- **Overview** (`/overview`): booked time by account → task → day for a week, a month or a custom range; month closing for transferring into the company tool, optionally in decimal hours.
+- **Calendar & vacation** (`/calendar`): year calendar for vacation, half days, sick days, flex days and blockers; vacation account with entitlement, carryover and a notice before the next vacation.
+- **Week** (`/week`): timelines of all weekdays one below the other, planning by drag and drop, day and week totals with balance.
+- **Reminders & waiting for** (`/todos`): reminders split into near-term (`t …`) and long-term (`tl …`); a long-term reminder moves up to near-term 7 days before its due date. "Heute" shows only the near-term ones plus a "+ n langfristig" hint. Waiting-for items keep a follow-up date; everything is linkable to tasks or accounts.
+- **Notes** (`/notes`): plain-text notes in three kinds (meeting, problem, info) with kind filter, tags, search and pinned notes on the "Heute" (today) page; each task page groups its linked notes by kind. Quick input: `np GB-114 Cache läuft voll`.
+- **Calendar sync** (`/settings`): paste the ICS link of a published calendar (e.g. Outlook → "Kalender veröffentlichen"). Meetings of the next 14 days show up as planned blocks on the 15-minute grid and follow the event when it moves or is cancelled; booked blocks and past days are never touched. Unmatched meetings go to a default account; reassigning one applies to its whole series. Meetings that would overlap an existing block are listed instead of dropped. Read-only: nothing is written back.
+- **Statistics** (`/statistics`): work location share (Homeoffice/Büro) and hours per day by location, typical start and end of the day, hours per weekday and account shares month by month.
+- **Work location**: one-click Homeoffice/Büro toggle per day on "Heute" and `/week`, with month totals in the month closing.
+- **App version**: the sidebar footer shows the running release, linking to its GitHub release notes; a local build without a tag shows `dev · <commit>`.
 
 Just one dark, warm theme.
 
@@ -66,11 +66,11 @@ docker compose up -d   # http://localhost:3000
 > [!WARNING]
 > Without `DAYBREAK_PASSWORD`, anyone with network access has full access to the data. Do not expose it to the internet unprotected.
 
-Database migrations run automatically at startup – make a backup before updating to a release whose notes mention a migration. For a backup, a copy of `data/daybreak.db` is enough.
+Database migrations run automatically at startup. Make a backup before updating to a release whose notes mention a migration. For a backup, a copy of `data/daybreak.db` is enough.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DAYBREAK_PASSWORD` | – | Enables Basic Auth (any username). Without a password the app is open – then run it only locally or behind a protected reverse proxy. |
+| `DAYBREAK_PASSWORD` | none | Enables Basic Auth (any username). Without a password the app is open, so run it only locally or behind a protected reverse proxy. |
 | `DATABASE_URL` | `file:/data/daybreak.db` | Path to the SQLite file |
 | `TZ` | `Europe/Berlin` | Time zone for day boundaries |
 | `PORT` | `3000` | HTTP port |
@@ -106,7 +106,7 @@ The local database lives at `data/daybreak.db` (gitignored).
 ```
 app/          Nuxt frontend (pages, components, composables)
 server/       API routes, DB schema and client, server utils
-shared/utils/ Pure business logic (parser, target/balance, vacation …) – with tests
+shared/utils/ Pure business logic (parser, target/balance, vacation …) with tests
 drizzle/      SQL migrations
 docs/         Documentation per phase
 scripts/      Dev scripts (seed)
@@ -114,13 +114,13 @@ scripts/      Dev scripts (seed)
 
 ## Documentation
 
-- [`docs/`](docs/README.md) – usage, business rules, data model and API per phase
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) – architecture and decisions
-- [`docs/SPEC.md`](docs/SPEC.md) – scope per area
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture and decisions
+- [`docs/SPEC.md`](docs/SPEC.md): scope per area
+- [`CHANGELOG.md`](CHANGELOG.md): changes per release
 
 ## Release
 
-A GitHub release with the tag `vX.Y.Z` builds and publishes the Docker image (`.github/workflows/docker.yml`). CI (lint, typecheck, tests, build) runs on every push.
+A GitHub release with the tag `vX.Y.Z` builds and publishes the Docker image (`.github/workflows/docker.yml`). The version shown in the app comes from that tag. CI (lint, typecheck, tests, build) runs on every push.
 
 ## License
 
