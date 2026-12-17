@@ -15,7 +15,7 @@ const { data: todos } = useFetch('/api/todos', { key: 'task-todos', query: { tas
 const { data: notes } = useFetch('/api/notes', { key: 'task-notes', query: { taskId: id, includeContent: '1' }, default: () => [] })
 // Other notes whose text references this task's key
 const { data: mentioningNotes } = useFetch('/api/notes', { key: 'task-note-mentions', query: { mentionsTaskId: id, includeContent: '1' }, default: () => [] })
-const { data: steps } = useFetch(() => `/api/tasks/${id.value}/steps`, { key: 'task-steps', default: () => [] })
+const { data: steps } = useTaskSteps(id)
 
 useHead({ title: () => `${task.value?.key ? `${task.value.key} ` : ''}${task.value?.title ?? 'Aufgabe'} · daybreak` })
 
@@ -23,7 +23,9 @@ const edit = ref(false)
 const deleteQuestion = ref(false)
 const closeQuestion = ref(false)
 const openStepsCount = computed(() => steps.value.filter(s => s.doneAt === null).length)
-
+const openStepsQuestion = computed(() => (openStepsCount.value === 1
+  ? '1 Schritt ist noch offen. Trotzdem abschließen?'
+  : `${openStepsCount.value} Schritte sind noch offen. Trotzdem abschließen?`))
 
 const days = computed(() => {
   const groups = new Map<string, NonNullable<typeof task.value>['blocks']>()
@@ -221,7 +223,8 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
     <AlertDialog v-model:open="closeQuestion">
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{{ openStepsCount }} Schritte sind noch offen. Trotzdem abschließen?</AlertDialogTitle>
+          <AlertDialogTitle>{{ openStepsQuestion }}</AlertDialogTitle>
+          <AlertDialogDescription>Die Schritte bleiben unverändert.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Abbrechen</AlertDialogCancel>

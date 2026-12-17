@@ -16,7 +16,6 @@ export interface TaskStepBasis {
   doneAt: string | null
 }
 
-/** Done/total steps of a task, for the progress shown in task rows. */
 export function stepProgress(steps: TaskStepBasis[]): { done: number, total: number } {
   return { done: steps.filter(s => s.doneAt !== null).length, total: steps.length }
 }
@@ -28,10 +27,6 @@ export interface CurrentTaskBlock {
   taskId: number | null
 }
 
-/**
- * Task of the "current" work block today: the one containing `nowMinute` (booked or planned),
- * else the latest work block that already ended before now. Break and non-task blocks are ignored.
- */
 export function currentTaskId(blocks: CurrentTaskBlock[], nowMinute: number): number | null {
   const workBlocks = blocks.filter((b): b is CurrentTaskBlock & { taskId: number } => b.kind === 'work' && b.taskId !== null)
   const containing = workBlocks.find(b => b.start <= nowMinute && nowMinute < b.end)

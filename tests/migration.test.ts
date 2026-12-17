@@ -234,7 +234,7 @@ describe('migrations on an empty database', () => {
   })
 })
 
-describe('task deletion (AC8)', () => {
+describe('task deletion', () => {
   it('removes a deleted task\'s steps via the foreign key cascade', async () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
     await client.batch([

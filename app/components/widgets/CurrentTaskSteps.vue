@@ -5,7 +5,6 @@ import type { TaskStepRow } from '~/composables/useTaskSteps'
 import { currentTaskId } from '#shared/utils/taskSteps'
 import StepDonePopover from '~/components/tasks/StepDonePopover.vue'
 
-// "Heute" card: open steps of the task whose work block covers the current time today (AC6)
 const props = defineProps<{ date: string, blocks: TimelineBlock[] }>()
 
 const MAX_SHOWN = 6
@@ -24,47 +23,37 @@ const { data: accounts } = useAccounts()
 const task = computed(() => tasks.value.find(t => t.id === taskId.value))
 const accountColor = computed(() => accounts.value.find(a => a.id === task.value?.accountId)?.color)
 
-// A dynamic-id useFetch does not reliably refetch once the id changes after hydration
-// (the SSR payload for a null task is reused), so the steps of the current task are loaded manually.
-const steps = ref<TaskStepRow[]>([])
-async function loadSteps() {
-  steps.value = taskId.value === null ? [] : await $fetch<TaskStepRow[]>(`/api/tasks/${taskId.value}/steps`)
-}
-watch(taskId, loadSteps, { immediate: true })
+const { data: steps } = useFetch(() => `/api/tasks/${taskId.value ?? 0}/steps`, {
+  key: 'current-task-steps',
+  server: false,
+  watch: [taskId],
+  default: () => [] as TaskStepRow[],
+  $fetch: fetchUnlessInputIsEmpty(() => taskId.value !== null),
+})
 
 const openSteps = computed(() => steps.value.filter(s => s.doneAt === null))
 const shownSteps = computed(() => openSteps.value.slice(0, MAX_SHOWN))
 const moreCount = computed(() => Math.max(0, openSteps.value.length - MAX_SHOWN))
 
-// --- Ticking (AC2) ---
 const popoverStepId = ref<number | null>(null)
-
-function toggle(step: TaskStepRow) {
-  popoverStepId.value = step.id
-}
 
 async function popoverSave(step: TaskStepRow, comment: string | null) {
   popoverStepId.value = null
   await runAction(() => api(`/api/steps/${step.id}`, { method: 'PATCH', body: { done: true, comment } }), STEP_KEYS)
-  await loadSteps()
 }
 
 async function popoverDiscard(step: TaskStepRow) {
   popoverStepId.value = null
   await runAction(() => api(`/api/steps/${step.id}`, { method: 'PATCH', body: { done: true } }), STEP_KEYS)
-  await loadSteps()
 }
 
-// --- Add (AC1) ---
 const newText = ref('')
 async function add() {
   const text = newText.value.trim()
-  if (!text || !taskId.value) return
-  const ok = await runAction(() => api(`/api/tasks/${taskId.value}/steps`, { method: 'POST', body: { text } }), STEP_KEYS)
-  if (ok) {
-    newText.value = ''
-    await loadSteps()
-  }
+  const id = taskId.value
+  if (!text || id === null) return
+  const ok = await runAction(() => api(`/api/tasks/${id}/steps`, { method: 'POST', body: { text } }), STEP_KEYS)
+  if (ok) newText.value = ''
 }
 </script>
 
@@ -92,11 +81,12 @@ async function add() {
         >
           <StepDonePopover
             :open="popoverStepId === step.id"
+            :initial-comment="step.comment"
             @update:open="value => { if (!value) popoverStepId = null }"
             @save="comment => popoverSave(step, comment)"
             @discard="popoverDiscard(step)"
           >
-            <Checkbox aria-label="Erledigt" title="Erledigt" @update:model-value="toggle(step)" />
+            <Checkbox :model-value="false" aria-label="Erledigt" title="Erledigt" @update:model-value="popoverStepId = step.id" />
           </StepDonePopover>
           <span class="min-w-0 flex-1 wrap-anywhere">{{ step.text }}</span>
         </div>
@@ -107,6 +97,7 @@ async function add() {
           <Plus class="size-3.5 shrink-0 text-muted-foreground" />
           <input
             v-model="newText"
+            maxlength="200"
             placeholder="Schritt hinzufügen …"
             aria-label="Schritt hinzufügen"
             class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"

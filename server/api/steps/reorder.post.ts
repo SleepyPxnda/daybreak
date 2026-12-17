@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { taskStep } from '../../db/schema'
 import { db } from '../../db/client'
 
-// Drag and drop: new order of a task's steps as a sequence of IDs
 const schema = z.object({ ids: z.array(z.number().int().positive()).max(500) })
 
 export default defineEventHandler(async (event) => {

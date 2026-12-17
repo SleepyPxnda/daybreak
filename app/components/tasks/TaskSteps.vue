@@ -7,7 +7,6 @@ import StepDonePopover from './StepDonePopover.vue'
 
 const props = defineProps<{ taskId: number, steps: TaskStepRow[] }>()
 
-// --- Drag and drop sorting (local copy for immediate feedback) ---
 const list = ref<TaskStepRow[]>([])
 watch(() => props.steps, (next) => { list.value = [...next] }, { immediate: true })
 const dragged = ref<number | null>(null)
@@ -15,7 +14,7 @@ const dragged = ref<number | null>(null)
 function dragStart(e: DragEvent, id: number) {
   if (!e.dataTransfer) return
   dragged.value = id
-  e.dataTransfer.setData('text/plain', '') // Firefox starts a drag only with data
+  e.dataTransfer.setData('text/plain', '')
   e.dataTransfer.effectAllowed = 'move'
 }
 
@@ -38,10 +37,8 @@ async function dragEnd() {
   await runAction(() => api('/api/steps/reorder', { method: 'POST', body: { ids } }), STEP_KEYS)
 }
 
-// --- Ticking / comment popover (AC2, AC3, AC4) ---
 const popover = ref<{ stepId: number, mode: 'tick' | 'edit' } | null>(null)
 const popoverOpen = (step: TaskStepRow) => popover.value?.stepId === step.id
-const popoverComment = (step: TaskStepRow) => (popover.value?.mode === 'edit' ? step.comment : null)
 
 async function toggle(step: TaskStepRow, checked: boolean) {
   if (checked) {
@@ -69,32 +66,38 @@ async function popoverDiscard(step: TaskStepRow) {
   if (mode === 'tick') await runAction(() => api(`/api/steps/${step.id}`, { method: 'PATCH', body: { done: true } }), STEP_KEYS)
 }
 
-// --- Inline text edit (AC4, convention 12) ---
 const editing = ref<{ id: number, text: string } | null>(null)
-const invalidId = ref<number | null>(null)
+const rejectedId = ref<number | null>(null)
+watch(() => props.taskId, () => {
+  editing.value = null
+  rejectedId.value = null
+})
 
 function startEdit(step: TaskStepRow) {
   editing.value = { id: step.id, text: step.text }
-  invalidId.value = null
 }
 
 function cancelEdit() {
   editing.value = null
-  invalidId.value = null
+  rejectedId.value = null
 }
 
-async function saveEdit() {
-  if (!editing.value) return
-  const { id, text } = editing.value
-  if (!text.trim()) {
-    invalidId.value = id
+async function saveEdit(step: TaskStepRow) {
+  if (editing.value?.id !== step.id) return
+  const text = editing.value.text.trim()
+  const saved = await runAction(async () => {
+    if (!text) throw new Error('Ein Schritt braucht einen Text')
+    return api(`/api/steps/${step.id}`, { method: 'PATCH', body: { text } })
+  }, STEP_KEYS)
+  if (saved === undefined) {
+    rejectedId.value = step.id
+    if (editing.value?.id === step.id) editing.value.text = step.text
     return
   }
-  const ok = await runAction(() => api(`/api/steps/${id}`, { method: 'PATCH', body: { text: text.trim() } }), STEP_KEYS)
-  if (ok) cancelEdit()
+  rejectedId.value = null
+  editing.value = null
 }
 
-// --- Add (AC1) ---
 const newText = ref('')
 async function add() {
   const text = newText.value.trim()
@@ -103,8 +106,8 @@ async function add() {
   if (ok) newText.value = ''
 }
 
-// --- Delete (AC4) ---
 async function remove(step: TaskStepRow) {
+  const order = list.value.map(s => s.id)
   const ok = await runAction(() => api(`/api/steps/${step.id}`, { method: 'DELETE' }), STEP_KEYS)
   if (!ok) return
   toast.success('Schritt gelöscht', {
@@ -115,6 +118,7 @@ async function remove(step: TaskStepRow) {
         if (step.doneAt !== null || step.comment !== null) {
           await api(`/api/steps/${created.id}`, { method: 'PATCH', body: { done: step.doneAt !== null, comment: step.comment } })
         }
+        await api('/api/steps/reorder', { method: 'POST', body: { ids: order.map(id => (id === step.id ? created.id : id)) } })
       }, STEP_KEYS),
     },
   })
@@ -146,7 +150,7 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
         <GripVertical class="mt-0.5 size-4 shrink-0 cursor-grab text-line-strong group-hover:text-muted-foreground" />
         <StepDonePopover
           :open="popoverOpen(step)"
-          :initial-comment="popoverComment(step)"
+          :initial-comment="step.comment"
           @update:open="(value) => { if (!value) popover = null }"
           @save="comment => popoverSave(step, comment)"
           @discard="popoverDiscard(step)"
@@ -164,10 +168,11 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
             v-if="editing?.id === step.id"
             v-model="editing.text"
             autofocus
+            maxlength="200"
             aria-label="Schritt"
-            :aria-invalid="invalidId === step.id"
+            :aria-invalid="rejectedId === step.id || undefined"
             class="h-7"
-            @keydown.enter.prevent="saveEdit"
+            @keydown.enter.prevent="saveEdit(step)"
             @keydown.esc="cancelEdit"
           />
           <button
@@ -182,7 +187,7 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
           <button
             v-if="step.doneAt !== null"
             type="button"
-            class="mt-0.5 block text-left text-xs text-muted-foreground hover:underline"
+            class="mt-0.5 block text-left text-xs text-muted-foreground wrap-anywhere hover:underline"
             @click="editComment(step)"
           >
             {{ doneAtText(step) }}<template v-if="step.comment"> · {{ step.comment }}</template>
@@ -190,7 +195,7 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button size="icon-sm" variant="ghost" class="shrink-0 opacity-0 group-hover:opacity-100" aria-label="Mehr">
+            <Button size="icon-sm" variant="ghost" class="-my-1 shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100" aria-label="Mehr">
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -206,6 +211,7 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
       <Plus class="size-3.5 shrink-0 text-muted-foreground" />
       <input
         v-model="newText"
+        maxlength="200"
         placeholder="Schritt hinzufügen …"
         aria-label="Schritt hinzufügen"
         class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"

@@ -22,7 +22,6 @@ export const taskWithSums = {
   ...getTableColumns(task),
   bookedMin: sql<number>`coalesce(sum(case when ${block.kind} = 'work' and ${block.status} = 'booked' then ${block.end} - ${block.start} end), 0)`,
   plannedMin: sql<number>`coalesce(sum(case when ${block.kind} = 'work' and ${block.status} = 'planned' then ${block.end} - ${block.start} end), 0)`,
-  // Correlated subqueries, not a join - a join on task_step would multiply the block rows and break the sums above
   stepsDone: sql<number>`(select count(*) from ${taskStep} where ${taskStep.taskId} = ${task.id} and ${taskStep.doneAt} is not null)`,
   stepsTotal: sql<number>`(select count(*) from ${taskStep} where ${taskStep.taskId} = ${task.id})`,
 }
