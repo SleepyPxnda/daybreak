@@ -215,7 +215,7 @@ describe('migrations on an empty database', () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
 
     const tables = Object.values(schema).filter((value): value is SQLiteTable => is(value, SQLiteTable))
-    expect(tables.length).toBe(13)
+    expect(tables.length).toBe(14)
     for (const table of tables) {
       const config = getTableConfig(table)
       const actualColumns = (await rows(`PRAGMA table_info(${config.name})`)).map(row => row.name).sort()
@@ -231,5 +231,21 @@ describe('migrations on an empty database', () => {
 
     const tableNames = (await rows('SELECT name FROM sqlite_master WHERE type = \'table\' AND name NOT LIKE \'sqlite_%\' AND name NOT LIKE \'\\_\\_%\' ESCAPE \'\\\'')).map(row => row.name)
     expect(tableNames.sort()).toEqual(tables.map(table => getTableConfig(table).name).sort())
+  })
+})
+
+describe('task deletion (AC8)', () => {
+  it('removes a deleted task\'s steps via the foreign key cascade', async () => {
+    await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
+    await client.batch([
+      { sql: 'INSERT INTO account (name, color) VALUES (\'Konto\', \'sky\')' },
+      { sql: 'INSERT INTO task (account_id, title) VALUES (1, \'Aufgabe\')' },
+      { sql: 'INSERT INTO task_step (task_id, text, sort_order) VALUES (1, \'Schritt 1\', 0)' },
+      { sql: 'INSERT INTO task_step (task_id, text, sort_order) VALUES (1, \'Schritt 2\', 1)' },
+    ], 'write')
+
+    expect((await rows('SELECT count(*) AS c FROM task_step'))[0]!.c).toBe(2)
+    await client.execute('DELETE FROM task WHERE id = 1')
+    expect((await rows('SELECT count(*) AS c FROM task_step'))[0]!.c).toBe(0)
   })
 })

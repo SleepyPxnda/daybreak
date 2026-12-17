@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { ArrowLeft, CheckCircle2, Circle, CircleCheck, CircleDot, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
 import TaskNotes from '~/components/notes/TaskNotes.vue'
+import TaskSteps from '~/components/tasks/TaskSteps.vue'
 import { TODO_KINDS } from '#shared/utils/todos'
 
 const route = useRoute()
@@ -14,11 +15,15 @@ const { data: todos } = useFetch('/api/todos', { key: 'task-todos', query: { tas
 const { data: notes } = useFetch('/api/notes', { key: 'task-notes', query: { taskId: id, includeContent: '1' }, default: () => [] })
 // Other notes whose text references this task's key
 const { data: mentioningNotes } = useFetch('/api/notes', { key: 'task-note-mentions', query: { mentionsTaskId: id, includeContent: '1' }, default: () => [] })
+const { data: steps } = useFetch(() => `/api/tasks/${id.value}/steps`, { key: 'task-steps', default: () => [] })
 
 useHead({ title: () => `${task.value?.key ? `${task.value.key} ` : ''}${task.value?.title ?? 'Aufgabe'} · daybreak` })
 
 const edit = ref(false)
 const deleteQuestion = ref(false)
+const closeQuestion = ref(false)
+const openStepsCount = computed(() => steps.value.filter(s => s.doneAt === null).length)
+
 
 const days = computed(() => {
   const groups = new Map<string, NonNullable<typeof task.value>['blocks']>()
@@ -49,6 +54,14 @@ const statusDisplay = computed(() => {
 })
 
 async function statusToggle() {
+  if (task.value?.status === 'open' && openStepsCount.value > 0) {
+    closeQuestion.value = true
+    return
+  }
+  await closeOrReopen()
+}
+
+async function closeOrReopen() {
   const status = task.value?.status === 'open' ? 'closed' : 'open'
   await runAction(() => api(`/api/tasks/${id.value}`, { method: 'PATCH', body: { status } }), ['task-detail', ...MASTER_DATA_KEYS])
 }
@@ -142,6 +155,8 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
       </div>
     </div>
 
+    <TaskSteps :task-id="task.id" :steps="steps" />
+
     <TaskNotes :task-id="task.id" :task-title="task.title" :notes="notes" :mentioning-notes="mentioningNotes" />
 
     <Card v-if="todos.length" class="gap-0 py-0">
@@ -199,6 +214,19 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
           <AlertDialogCancel>Abbrechen</AlertDialogCancel>
           <AlertDialogAction variant="destructive" @click="remove">
             Löschen
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    <AlertDialog v-model:open="closeQuestion">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ openStepsCount }} Schritte sind noch offen. Trotzdem abschließen?</AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+          <AlertDialogAction @click="closeOrReopen">
+            Abschließen
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
