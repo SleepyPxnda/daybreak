@@ -55,6 +55,18 @@ A published calendar (ICS link, for example an Outlook "publish calendar" URL) c
 - **Key decision:** an occurrence is identified by `UID` for a non-recurring event (not `UID|DTSTART`), so a moved meeting keeps following the same block instead of the block being deleted and recreated at the new time; a recurring event's occurrence key is `UID|RECURRENCE-ID`.
 - Out of scope: CalDAV, OAuth or Microsoft Graph, more than one calendar, declined/tentative status, attendees, locations, online-meeting links, and writing anything back to the calendar.
 
+## Task steps
+
+A task can keep a checklist of what was done for it, next to its blocks: documentation, not a ticket system (no statuses besides open/done, no assignees, no due dates, no bookings on a step).
+
+- **Task page (`/tasks/:id`):** a card "Schritte", first above reminders and blocks, lists the task's steps in order with an always present "Schritt hinzufügen" input at the bottom; Enter adds a step and keeps focus in the input, an empty input does nothing, and an empty list shows "Noch keine Schritte."
+- **Ticking a step** opens a popover at that row asking "Was hast du gemacht?" (a two-row textarea, up to 280 characters); Enter saves the step as done with the comment, Shift+Enter inserts a newline, Esc or a click outside marks it done without a comment. A done step stays in place with its text struck through and muted, and shows its done date and time plus the comment underneath. Reopening a done step clears its done time, keeps the comment and prefills it when the step is ticked again.
+- **Editing:** a step's text is edited inline by clicking it (Enter saves, Esc cancels, an empty text is rejected); a done step's comment is edited the same way through its popover; steps are reordered by drag and drop; a row menu offers "Löschen" with an undo toast.
+- **Progress:** `/accounts` shows a task's steps as `<done>/<total>` next to it once it has at least one step.
+- **"Heute" card "Schritte":** always present in the card grid, it shows the open steps (up to 6, then a link to the rest) of the current task, the task of the work block covering now, or otherwise the latest work block that already ended today. Ticking and adding a step work as on the task page. Without a current task it shows "Gerade keine Aufgabe."; on a day other than today it shows "Nur für heute."
+- **Closing a task** with open steps asks for confirmation first ("<n> Schritte sind noch offen. Trotzdem abschließen?"); closing never changes the steps, and a closed task still shows and allows editing its steps.
+- **Deleting a task** deletes its steps along with it.
+
 ## Smaller interface rules
 
 - **Day closing via link:** loading `/?dayClosing=1` directly (new tab, reload, the end-of-day notification) opens the "Tagesabschluss" sheet for today and the URL becomes `/`; a client-side navigation to it does the same.

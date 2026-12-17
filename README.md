@@ -23,7 +23,7 @@ Daybreak replaces slips of paper, Excel timesheets and the three note apps you w
 
 - **Today** (`/`) – day timeline on a 15-minute grid: drag, plan, book and split blocks; "Wie gestern" (copy yesterday) and day closing.
 - **Quick input** (`Ctrl+K` / `⌘K`) – book, plan, create reminders, search and navigate with short commands, e.g. `2h GB-114 Review`, `9:00-10:30 mtg`, `plan 3h KP-57 morgen`, `tl Steuer machen`; the preview sits in a fixed line, so nothing below jumps while typing.
-- **Accounts & tasks** (`/accounts`) – account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time.
+- **Accounts & tasks** (`/accounts`) – account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time, plus a checklist of steps with an optional comment per step, shown as progress (`<done>/<total>`) in the task list and on the "Heute" page for the current task.
 - **Templates** – recurring appointments (daily, jour fixe …) with weekdays, interval and exceptions.
 - **Hours balance** – target/actual/balance per day, month and in total, including holidays (federal state selectable) and a history chart.
 - **Overview** (`/overview`) – booked time by account → task → day for a week, a month or a custom range; month closing for transferring into the company tool, optionally in decimal hours.
