@@ -25,6 +25,13 @@ export function today(): IsoDate {
   return toIsoDate(new Date())
 }
 
+const BERLIN_DAY_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Calendar day of an ISO timestamp, read in Europe/Berlin regardless of the process time zone. */
+export function isoToBerlinDay(iso: string): IsoDate {
+  return BERLIN_DAY_FORMAT.format(new Date(iso))
+}
+
 export function addDays(date: IsoDate, days: number): IsoDate {
   return toIsoDate(addDaysToDate(toDate(date), days))
 }

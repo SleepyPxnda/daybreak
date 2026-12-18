@@ -1,10 +1,12 @@
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { toast } from 'vue-sonner'
-import type { QuickInputBlock, QuickInputNote, QuickInputTodo, QuickInputAssignment } from '#shared/utils/quickInput'
+import type { QuickInputBlock, QuickInputNote, QuickInputTodo, QuickInputAssignment, QuickInputLogEntry, QuickInputStep } from '#shared/utils/quickInput'
 import { parseQuickInput } from '#shared/utils/quickInput'
 import { noteKindLabels } from '#shared/utils/notes'
 import { TODO_KINDS } from '#shared/utils/todos'
+import { currentTaskId as resolveCurrentTaskId } from '#shared/utils/taskSteps'
+import type { BlockKind, BlockStatus } from '#shared/utils/blocks'
 
 /** useFetch keys of the todo lists */
 export const TODO_KEYS = ['todos-open', 'todos-done', 'task-todos']
@@ -25,15 +27,27 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
   const text = ref('')
   const { data: accounts } = useAccounts()
   const { data: tasks } = useAllTasks()
+  const { data: todayBlocksResponse } = useFetch('/api/blocks', {
+    key: 'quick-input-today-blocks',
+    query: { from: today(), to: today() },
+    default: () => ({ blocks: [] as { start: number, end: number, kind: BlockKind, status: BlockStatus, taskId: number | null }[] }),
+  })
+  const currentMinute = useCurrentMinute()
+  const currentTaskId = computed(() => resolveCurrentTaskId(todayBlocksResponse.value.blocks, currentMinute.value ?? 0))
 
   const result = computed(() => parseQuickInput(text.value, {
     today: today(),
     standardDate: toValue(date),
     tasks: tasks.value,
     accounts: accounts.value,
+    currentTaskId: currentTaskId.value,
   }))
 
   const accountName = (id: number) => accounts.value.find(k => k.id === id)?.name ?? '?'
+  const taskLabel = (taskId: number) => {
+    const task = tasks.value.find(entry => entry.id === taskId)
+    return task ? `${task.key ? `${task.key} ` : ''}${task.title} (${accountName(task.accountId)})` : '?'
+  }
 
   function assignmentText(assignment: QuickInputAssignment): string {
     if (assignment.type === 'account') return accountName(assignment.accountId)
@@ -78,12 +92,22 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     return `Neue ${kind ? `${kind}-Notiz` : 'Notiz'} · ${note.title}${taskText} – öffnet den Editor`
   }
 
+  function logEntryPreview(r: QuickInputLogEntry): string {
+    return `Verlaufseintrag · ${taskLabel(r.taskId)} · ${r.text}`
+  }
+
+  function stepPreview(r: QuickInputStep): string {
+    return `Schritt · ${taskLabel(r.taskId)} · ${r.text}`
+  }
+
   /** One-line description of what Enter would do (null = nothing to run) */
   const preview = computed(() => {
     const r = result.value
     if (r.type === 'block') return { text: blockPreview(r), note: r.note }
     if (r.type === 'todo') return { text: todoPreview(r), note: undefined }
     if (r.type === 'note') return { text: notePreview(r), note: undefined }
+    if (r.type === 'logEntry') return { text: logEntryPreview(r), note: undefined }
+    if (r.type === 'step') return { text: stepPreview(r), note: undefined }
     return null
   })
 
@@ -122,6 +146,18 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     return !!ok
   }
 
+  async function logEntryCreate(r: QuickInputLogEntry): Promise<boolean> {
+    const ok = await runAction(() => api(`/api/tasks/${r.taskId}/log-entries`, { method: 'POST', body: { text: r.text } }), LOG_KEYS)
+    if (ok) toast.success(logEntryPreview(r))
+    return !!ok
+  }
+
+  async function stepCreate(r: QuickInputStep): Promise<boolean> {
+    const ok = await runAction(() => api(`/api/tasks/${r.taskId}/steps`, { method: 'POST', body: { text: r.text } }), STEP_KEYS)
+    if (ok) toast.success(stepPreview(r))
+    return !!ok
+  }
+
   /**
    * Runs the current result. Returns true if something was created (input is cleared).
    * `selected` = choice when the assignment is ambiguous.
@@ -132,7 +168,7 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
       toast.error(r.message)
       return false
     }
-    if (r.type !== 'block' && r.type !== 'todo' && r.type !== 'note') return false
+    if (r.type !== 'block' && r.type !== 'todo' && r.type !== 'note' && r.type !== 'logEntry' && r.type !== 'step') return false
     const assignment = r.type === 'block' ? selected ?? r.assignment : undefined
     if (r.type === 'block' && r.kind === 'work' && !assignment) return false // candidates are shown
 
@@ -140,7 +176,13 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     try {
       const ok = r.type === 'block'
         ? await blockCreate(r, assignment)
-        : r.type === 'todo' ? await todoCreate(r) : await newNote(r.title, { kind: r.kind, taskId: r.taskId })
+        : r.type === 'todo'
+          ? await todoCreate(r)
+          : r.type === 'note'
+            ? await newNote(r.title, { kind: r.kind, taskId: r.taskId })
+            : r.type === 'logEntry'
+              ? await logEntryCreate(r)
+              : await stepCreate(r)
       if (ok) text.value = ''
       return ok
     }

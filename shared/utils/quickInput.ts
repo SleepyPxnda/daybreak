@@ -29,6 +29,8 @@ export interface QuickInputContext {
   standardDate?: IsoDate
   tasks: QuickInputTask[]
   accounts: QuickInputAccount[]
+  /** Task of the work block covering now, otherwise the latest work block that already ended today */
+  currentTaskId?: number | null
 }
 
 export type QuickInputAssignment =
@@ -71,6 +73,20 @@ export interface QuickInputNote {
   taskId?: number
 }
 
+/** `l text` - new log entry on the given or current task */
+export interface QuickInputLogEntry {
+  type: 'logEntry'
+  taskId: number
+  text: string
+}
+
+/** `s text` - new step on the given or current task */
+export interface QuickInputStep {
+  type: 'step'
+  taskId: number
+  text: string
+}
+
 export type QuickInputResult =
   | { type: 'empty' }
   | { type: 'search', text: string }
@@ -78,8 +94,29 @@ export type QuickInputResult =
   | QuickInputBlock
   | QuickInputTodo
   | QuickInputNote
+  | QuickInputLogEntry
+  | QuickInputStep
 
 const NOTE_KIND_PREFIXES: Record<string, NoteKind> = { nm: 'meeting', np: 'problem', ni: 'info' }
+
+/** Exact task key match (case-insensitive), closed tasks included. */
+function matchTaskKey(word: string | undefined, tasks: QuickInputTask[]): QuickInputTask | undefined {
+  if (!word) return undefined
+  return tasks.find(task => task.key && normalizeForComparison(task.key) === normalizeForComparison(word))
+}
+
+const LOG_STEP_PREFIXES: Record<string, 'logEntry' | 'step'> = { l: 'logEntry', s: 'step' }
+
+/** `l`/`s [key] text` - log entry or step on the given or current task; without more words it stays a search. */
+function parseLogOrStep(type: 'logEntry' | 'step', words: string[], ctx: QuickInputContext): QuickInputLogEntry | QuickInputStep | { type: 'error', message: string } {
+  const [first, ...after] = words
+  const perKey = matchTaskKey(first, ctx.tasks)
+  const taskId = perKey ? perKey.id : ctx.currentTaskId ?? null
+  const text = (perKey ? after : words).join(' ').trim()
+  if (!text) return { type: 'error', message: 'Text fehlt' }
+  if (taskId === null) return { type: 'error', message: 'Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. l GB-114 …)' }
+  return { type, taskId, text }
+}
 
 const TODO_PREFIXES: Record<string, { kind: TodoKind, horizon?: TodoHorizon }> = {
   t: { kind: 'reminder', horizon: 'near' },
@@ -221,6 +258,9 @@ export function parseQuickInput(input: string, ctx: QuickInputContext): QuickInp
   const todoPrefix = TODO_PREFIXES[normalizeForComparison(words[0]!)]
   if (todoPrefix) return parseTodo(todoPrefix.kind, todoPrefix.horizon, words.slice(1), ctx.today)
 
+  const logStepType = LOG_STEP_PREFIXES[normalizeForComparison(words[0]!)]
+  if (logStepType && words.length > 1) return parseLogOrStep(logStepType, words.slice(1), ctx)
+
   if (normalizeForComparison(words[0]!) === 'n') {
     const title = words.slice(1).join(' ')
     return title ? { type: 'note', title } : { type: 'error', message: 'Titel fehlt' }
@@ -229,7 +269,7 @@ export function parseQuickInput(input: string, ctx: QuickInputContext): QuickInp
   const noteKind = NOTE_KIND_PREFIXES[normalizeForComparison(words[0]!)]
   if (noteKind) {
     const [first, ...after] = words.slice(1)
-    const perKey = first ? ctx.tasks.find(task => task.key && normalizeForComparison(task.key) === normalizeForComparison(first)) : undefined
+    const perKey = matchTaskKey(first, ctx.tasks)
     if (perKey) return { type: 'note', kind: noteKind, taskId: perKey.id, title: after.join(' ') || perKey.title }
     const title = words.slice(1).join(' ')
     return title ? { type: 'note', kind: noteKind, title } : { type: 'error', message: 'Titel fehlt' }
