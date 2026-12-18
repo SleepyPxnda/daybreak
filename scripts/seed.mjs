@@ -186,6 +186,13 @@ await insert('block', blocks.map(b => ({
 
 await insert('day', dayRows)
 
+// --- Task log entries ---
+await insert('task_log_entry', [
+  { task_id: 2, text: 'Doku von Stripe gelesen, v2 schickt Events gebündelt', created_at: iso(addDays(today, -1), 540) },
+  { task_id: 2, text: 'Staging-Config fehlt noch, Ticket bei Ops angefragt', created_at: iso(addDays(today, -1), 990) },
+  { task_id: 2, text: 'Mit Jana geklärt: alte Route bleibt bis Januar aktiv', created_at: iso(today, 560) },
+])
+
 // --- Todos ---
 await insert('todo', [
   { kind: 'reminder', text: 'Reisekosten September einreichen', due_date: addDays(today, -2), sort_order: 0 },

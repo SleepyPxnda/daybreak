@@ -282,3 +282,43 @@ describe('parseQuickInput - filters and errors', () => {
     expect(parse('   ')).toEqual({ type: 'empty' })
   })
 })
+
+describe('parseQuickInput - log entry and step', () => {
+  const withCurrent = { ...ctx, currentTaskId: 10 }
+
+  it('l/s with an exact key (also a closed task)', () => {
+    expect(parse('l PROJ-123 Deployment auf Staging')).toEqual({ type: 'logEntry', taskId: 10, text: 'Deployment auf Staging' })
+    expect(parse('s PROJ-124 Retry-Logik testen')).toEqual({ type: 'step', taskId: 11, text: 'Retry-Logik testen' })
+    expect(parse('l OLD-1 Übergabe dokumentiert')).toEqual({ type: 'logEntry', taskId: 13, text: 'Übergabe dokumentiert' })
+  })
+
+  it('without a key, uses the current task', () => {
+    expect(parseQuickInput('l Deployment auf Staging', withCurrent)).toEqual({ type: 'logEntry', taskId: 10, text: 'Deployment auf Staging' })
+    expect(parseQuickInput('s Retry-Logik testen', withCurrent)).toEqual({ type: 'step', taskId: 10, text: 'Retry-Logik testen' })
+  })
+
+  it('without a key and without a current task -> error', () => {
+    expect(parse('l Deployment auf Staging')).toEqual({ type: 'error', message: 'Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. l GB-114 …)' })
+    expect(parseQuickInput('s Retry-Logik testen', { ...ctx, currentTaskId: null })).toMatchObject({ type: 'error' })
+  })
+
+  it('without text -> Text fehlt, even with an exact key', () => {
+    expect(parseQuickInput('l', withCurrent)).toEqual({ type: 'search', text: 'l' })
+    expect(parseQuickInput('l PROJ-123', withCurrent)).toEqual({ type: 'error', message: 'Text fehlt' })
+  })
+
+  it('l/s alone stays a search', () => {
+    expect(parse('l')).toEqual({ type: 'search', text: 'l' })
+    expect(parse('s')).toEqual({ type: 'search', text: 's' })
+  })
+
+  it('key is case-insensitive', () => {
+    expect(parseQuickInput('l proj-123 Test', withCurrent)).toMatchObject({ taskId: 10 })
+  })
+
+  it('rejects text over the length limit of the entry kind', () => {
+    expect(parseQuickInput(`l ${'a'.repeat(280)}`, withCurrent)).toMatchObject({ type: 'logEntry' })
+    expect(parseQuickInput(`l ${'a'.repeat(281)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 280 Zeichen)' })
+    expect(parseQuickInput(`s ${'a'.repeat(201)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 200 Zeichen)' })
+  })
+})

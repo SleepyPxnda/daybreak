@@ -1,7 +1,7 @@
 import type { TimelineBlock, CalendarConflict } from '~/utils/timeline'
 
 /** useFetch keys that are reloaded after every block change. */
-export const DAY_KEYS = ['day-blocks', 'day-info', 'week-blocks', 'week-days', 'calendar-days', 'vacation', 'next-vacation', 'balance', 'tasks', 'tasks-in-progress', 'recent']
+export const DAY_KEYS = ['day-blocks', 'day-info', 'week-blocks', 'week-days', 'calendar-days', 'vacation', 'next-vacation', 'balance', 'tasks', 'tasks-in-progress', 'recent', 'quick-input-today-blocks']
 
 /** Blocks (incl. template and calendar materialization), day info and balance for one day. */
 export function useDay(date: Ref<string>) {
