@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A task can now keep a checklist of its steps: a "Schritte" card on the task page to add, tick (with an optional comment), edit, reorder and delete steps; `/accounts` shows a task's progress as `<done>/<total>`; "Heute" gets a "Schritte" card for the open steps of the current task; closing a task with open steps asks for confirmation first.
+
 ## v1.10.1 · 2026-12-15
 
 - Fixed: the Homeoffice/Büro toggle showed odd corners and a doubled edge on the selected segment; segments are now square inside the rounded group, the selection is shown by its tint and icon colour only, and keyboard focus uses the 2px accent ring.

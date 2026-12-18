@@ -234,6 +234,7 @@ function select(id: number) {
               </TableCell>
               <TableCell class="px-4 whitespace-normal wrap-anywhere" :class="{ 'text-muted-foreground': task.status === 'closed' }">
                 {{ task.title }}
+                <span v-if="task.stepsTotal" class="ml-1.5 font-mono text-xs text-muted-foreground">{{ task.stepsDone }}/{{ task.stepsTotal }}</span>
               </TableCell>
               <TableCell class="px-4">
                 <span class="inline-flex items-center gap-1.5 text-xs font-medium" :class="statusDisplay(task).cssClass">
