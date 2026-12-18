@@ -21,6 +21,11 @@ describe('taskLogCreateSchema', () => {
     expect(taskLogCreateSchema.parse({ text: 'Text', createdAt: '2026-01-01T10:00:00.000Z' })).toMatchObject({ createdAt: '2026-01-01T10:00:00.000Z' })
     expect(() => taskLogCreateSchema.parse({ text: 'Text', createdAt: '2099-01-01T10:00:00.000Z' })).toThrow()
   })
+
+  it('createdAt must be a full ISO timestamp', () => {
+    expect(() => taskLogCreateSchema.parse({ text: 'Text', createdAt: '2026-12-01' })).toThrow()
+    expect(() => taskLogCreateSchema.parse({ text: 'Text', createdAt: 'Dec 1, 2026' })).toThrow()
+  })
 })
 
 describe('taskLogPatchSchema', () => {

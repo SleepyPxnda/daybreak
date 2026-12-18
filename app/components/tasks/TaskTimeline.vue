@@ -4,6 +4,7 @@ import { de } from 'date-fns/locale'
 import { CircleCheck, CirclePlus, FileText, MessageSquare, MoreHorizontal, Pencil, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { TaskTimelineDay, TaskTimelineItem } from '#shared/utils/taskLog'
+import { TASK_LOG_TEXT_MAX_LENGTH } from '#shared/utils/taskLog'
 
 type LogEntryItem = Extract<TaskTimelineItem, { kind: 'logEntry' }>
 
@@ -11,11 +12,17 @@ const props = defineProps<{ taskId: number, days: TaskTimelineDay[] }>()
 
 const newText = ref('')
 const formRef = ref<HTMLFormElement>()
+const listRef = ref<HTMLElement>()
+
+const TOO_LONG_MESSAGE = `Ein Verlaufseintrag darf höchstens ${TASK_LOG_TEXT_MAX_LENGTH} Zeichen haben`
 
 async function add() {
   const text = newText.value.trim()
   if (!text) return
-  const ok = await runAction(() => api(`/api/tasks/${props.taskId}/log-entries`, { method: 'POST', body: { text } }), LOG_KEYS)
+  const ok = await runAction(async () => {
+    if (text.length > TASK_LOG_TEXT_MAX_LENGTH) throw new Error(TOO_LONG_MESSAGE)
+    return api(`/api/tasks/${props.taskId}/log-entries`, { method: 'POST', body: { text } })
+  }, LOG_KEYS)
   if (ok) newText.value = ''
   formRef.value?.querySelector('input')?.focus()
 }
@@ -27,8 +34,14 @@ watch(() => props.taskId, () => {
   rejectedId.value = null
 })
 
-function startEdit(item: LogEntryItem) {
+async function startEdit(item: LogEntryItem) {
   editing.value = { id: item.id, text: item.text }
+  await nextTick()
+  listRef.value?.querySelector<HTMLInputElement>('input[aria-label="Verlaufseintrag"]')?.focus()
+}
+
+function keepFocusWhileEditing(event: Event) {
+  if (editing.value) event.preventDefault()
 }
 
 function cancelEdit() {
@@ -41,6 +54,7 @@ async function saveEdit(item: LogEntryItem) {
   const text = editing.value.text.trim()
   const saved = await runAction(async () => {
     if (!text) throw new Error('Ein Verlaufseintrag braucht einen Text')
+    if (text.length > TASK_LOG_TEXT_MAX_LENGTH) throw new Error(TOO_LONG_MESSAGE)
     return api(`/api/log-entries/${item.id}`, { method: 'PATCH', body: { text } })
   }, LOG_KEYS)
   if (saved === undefined) {
@@ -107,18 +121,21 @@ const isMuted = (item: TaskTimelineItem) => item.kind === 'taskCreated' || item.
     <CardHeader>
       <CardTitle>Verlauf</CardTitle>
     </CardHeader>
-    <form ref="formRef" class="flex h-11 items-center border-b px-4" @submit.prevent="add">
+    <form ref="formRef" class="border-b px-4 py-2" @submit.prevent="add">
       <Input
         v-model="newText"
-        maxlength="280"
         placeholder="Was ist passiert?"
         aria-label="Was ist passiert?"
-        class="h-8 border-none px-0 shadow-none focus-visible:ring-0 dark:bg-transparent"
+        class="h-8"
       />
+      <p class="mt-1.5 text-xs text-muted-foreground">
+        Enter speichert · Uhrzeit ist jetzt
+      </p>
     </form>
     <p v-if="!days.length" class="px-4 py-3 text-sm text-muted-foreground">
       Noch kein Verlauf.
     </p>
+    <div ref="listRef">
     <div v-for="day in days" :key="day.date" class="border-b last:border-b-0">
       <div class="flex items-baseline justify-between gap-4 px-4 py-2 text-sm font-medium">
         <span>{{ dayHeader(day.date) }}</span>
@@ -135,8 +152,6 @@ const isMuted = (item: TaskTimelineItem) => item.kind === 'taskCreated' || item.
           <Input
             v-if="item.kind === 'logEntry' && editing?.id === item.id"
             v-model="editing.text"
-            autofocus
-            maxlength="280"
             aria-label="Verlaufseintrag"
             :aria-invalid="rejectedId === item.id || undefined"
             class="h-7"
@@ -165,7 +180,7 @@ const isMuted = (item: TaskTimelineItem) => item.kind === 'taskCreated' || item.
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" @close-auto-focus="keepFocusWhileEditing">
             <DropdownMenuItem @click="startEdit(item)">
               <Pencil /> Bearbeiten
             </DropdownMenuItem>
@@ -175,6 +190,7 @@ const isMuted = (item: TaskTimelineItem) => item.kind === 'taskCreated' || item.
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+    </div>
     </div>
   </Card>
 </template>

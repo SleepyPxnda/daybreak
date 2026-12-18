@@ -3,10 +3,12 @@ import type { BlockBasis } from './blocks'
 import { actualMinutes } from './blocks'
 import type { IsoDate } from './time'
 
-export const taskLogTextSchema = z.string().trim().min(1).max(280)
+export const TASK_LOG_TEXT_MAX_LENGTH = 280
 
-const taskLogCreatedAtSchema = z.string().refine(
-  value => !Number.isNaN(Date.parse(value)) && new Date(value).getTime() <= Date.now(),
+export const taskLogTextSchema = z.string().trim().min(1).max(TASK_LOG_TEXT_MAX_LENGTH)
+
+const taskLogCreatedAtSchema = z.iso.datetime().refine(
+  value => new Date(value).getTime() <= Date.now(),
   'Zeitpunkt darf nicht in der Zukunft liegen',
 )
 

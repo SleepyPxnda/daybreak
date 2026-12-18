@@ -4,6 +4,8 @@ import type { TodoHorizon, TodoKind } from './todos'
 import type { IsoDate } from './time'
 import { isIsoDate, addDays, GRID_MIN, DAY_MIN, weekday } from './time'
 import { normalizeForComparison } from './text'
+import { TASK_LOG_TEXT_MAX_LENGTH } from './taskLog'
+import { TASK_STEP_TEXT_MAX_LENGTH } from './taskSteps'
 
 // Quick input - pure parser, writes nothing.
 // Book/plan time, breaks, reminders (t), waiting-for (w), notes (n).
@@ -107,6 +109,8 @@ function matchTaskKey(word: string | undefined, tasks: QuickInputTask[]): QuickI
 
 const LOG_STEP_PREFIXES: Record<string, 'logEntry' | 'step'> = { l: 'logEntry', s: 'step' }
 
+const LOG_STEP_MAX_LENGTH: Record<'logEntry' | 'step', number> = { logEntry: TASK_LOG_TEXT_MAX_LENGTH, step: TASK_STEP_TEXT_MAX_LENGTH }
+
 /** `l`/`s [key] text` - log entry or step on the given or current task; without more words it stays a search. */
 function parseLogOrStep(type: 'logEntry' | 'step', words: string[], ctx: QuickInputContext): QuickInputLogEntry | QuickInputStep | { type: 'error', message: string } {
   const [first, ...after] = words
@@ -114,6 +118,7 @@ function parseLogOrStep(type: 'logEntry' | 'step', words: string[], ctx: QuickIn
   const taskId = perKey ? perKey.id : ctx.currentTaskId ?? null
   const text = (perKey ? after : words).join(' ').trim()
   if (!text) return { type: 'error', message: 'Text fehlt' }
+  if (text.length > LOG_STEP_MAX_LENGTH[type]) return { type: 'error', message: `Text zu lang (höchstens ${LOG_STEP_MAX_LENGTH[type]} Zeichen)` }
   if (taskId === null) return { type: 'error', message: 'Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. l GB-114 …)' }
   return { type, taskId, text }
 }

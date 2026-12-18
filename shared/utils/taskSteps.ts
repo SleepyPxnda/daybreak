@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import type { BlockKind } from './blocks'
 
-export const taskStepTextSchema = z.string().trim().min(1).max(200)
+export const TASK_STEP_TEXT_MAX_LENGTH = 200
+
+export const taskStepTextSchema = z.string().trim().min(1).max(TASK_STEP_TEXT_MAX_LENGTH)
 export const taskStepCommentSchema = z.string().trim().max(280).nullable().transform(v => v || null)
 
 export const taskStepCreateSchema = z.object({ text: taskStepTextSchema })

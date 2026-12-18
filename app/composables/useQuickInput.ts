@@ -27,13 +27,17 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
   const text = ref('')
   const { data: accounts } = useAccounts()
   const { data: tasks } = useAllTasks()
+  const todayDate = useToday()
   const { data: todayBlocksResponse } = useFetch('/api/blocks', {
     key: 'quick-input-today-blocks',
-    query: { from: today(), to: today() },
+    query: computed(() => ({ from: todayDate.value, to: todayDate.value })),
     default: () => ({ blocks: [] as { start: number, end: number, kind: BlockKind, status: BlockStatus, taskId: number | null }[] }),
   })
   const currentMinute = useCurrentMinute()
-  const currentTaskId = computed(() => resolveCurrentTaskId(todayBlocksResponse.value.blocks, currentMinute.value ?? 0))
+  const currentTaskId = computed(() => {
+    if (currentMinute.value === undefined || todayDate.value !== today()) return null
+    return resolveCurrentTaskId(todayBlocksResponse.value.blocks, currentMinute.value)
+  })
 
   const result = computed(() => parseQuickInput(text.value, {
     today: today(),

@@ -315,4 +315,10 @@ describe('parseQuickInput - log entry and step', () => {
   it('key is case-insensitive', () => {
     expect(parseQuickInput('l proj-123 Test', withCurrent)).toMatchObject({ taskId: 10 })
   })
+
+  it('rejects text over the length limit of the entry kind', () => {
+    expect(parseQuickInput(`l ${'a'.repeat(280)}`, withCurrent)).toMatchObject({ type: 'logEntry' })
+    expect(parseQuickInput(`l ${'a'.repeat(281)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 280 Zeichen)' })
+    expect(parseQuickInput(`s ${'a'.repeat(201)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 200 Zeichen)' })
+  })
 })
