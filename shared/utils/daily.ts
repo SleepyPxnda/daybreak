@@ -235,7 +235,6 @@ export function dailyNoteTitle(date: IsoDate): string {
   return `Daily ${Number(day)}.${Number(month)}.`
 }
 
-/** The next `count` dates after `today` whose weekday is a configured workday (holidays included). */
 export function upcomingDays(today: IsoDate, settings: TargetSettings, count = 7): IsoDate[] {
   const days: IsoDate[] = []
   let date = today
@@ -278,12 +277,6 @@ export interface BuildUpcomingInput<T extends TodoBasis> {
   todos: T[]
 }
 
-/**
- * "Kommende Tage": one entry per `days` date with holiday/absence (holiday wins; `work` -> null),
- * the day's calendar meetings sorted by start, and the open todos due that day. A todo is bucketed
- * by `cutoffDate()` into the first `days` entry on or after its cutoff; todos due today or earlier,
- * undated, or past the last shown day are left out.
- */
 export function buildUpcoming<T extends TodoBasis>(input: BuildUpcomingInput<T>): DailyUpcomingDay<T>[] {
   const { today, days, dayEntries, settings, events, todos } = input
   const lastDay = days[days.length - 1]

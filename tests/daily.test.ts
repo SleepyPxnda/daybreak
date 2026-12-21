@@ -220,13 +220,13 @@ describe('buildUpcoming', () => {
     const todos: TodoBasis[] = [
       todo({ id: 1, dueDate: '2026-12-23' }),
       todo({ id: 2, kind: 'waiting_for', followUpDate: '2026-12-23' }),
-      todo({ id: 3, dueDate: '2026-12-26', sortOrder: 5 }), // Saturday -> Monday 28.
-      todo({ id: 4, dueDate: '2026-12-26', sortOrder: 1 }), // Saturday -> Monday 28.
-      todo({ id: 5, dueDate: '2026-12-21' }), // today, excluded
-      todo({ id: 6, dueDate: '2026-12-18' }), // overdue, excluded
-      todo({ id: 7, dueDate: '2027-01-10' }), // past the window, excluded
-      todo({ id: 8, dueDate: null }), // undated, excluded
-      todo({ id: 9, dueDate: '2026-12-23', doneAt: '2026-12-20T00:00:00.000Z' }), // done, excluded
+      todo({ id: 3, dueDate: '2026-12-26', sortOrder: 5 }),
+      todo({ id: 4, dueDate: '2026-12-26', sortOrder: 1 }),
+      todo({ id: 5, dueDate: '2026-12-21' }),
+      todo({ id: 6, dueDate: '2026-12-18' }),
+      todo({ id: 7, dueDate: '2027-01-10' }),
+      todo({ id: 8, dueDate: null }),
+      todo({ id: 9, dueDate: '2026-12-23', doneAt: '2026-12-20T00:00:00.000Z' }),
     ]
     const result = buildUpcoming({ today: '2026-12-21', days, dayEntries: {}, settings, events: [], todos })
     expect(result.find(d => d.date === '2026-12-23')!.todos.map(t => t.id)).toEqual([1, 2])

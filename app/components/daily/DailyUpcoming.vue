@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { ArrowRight, Bell, Clock } from '@lucide/vue'
 import type { DailyUpcomingAbsence, DailyUpcomingDay } from '#shared/utils/daily'
+import { formatTime, toDate } from '#shared/utils/time'
 import type { TodoRow } from '~/composables/useTodos'
 
 defineProps<{ days: DailyUpcomingDay<TodoRow>[] }>()
@@ -41,7 +42,10 @@ function meetingsText(count: number): string {
             <button
               type="button"
               class="grid min-h-23 content-start gap-1 rounded-lg border p-2.5 text-left text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              :class="day.holiday ? 'border-transparent bg-raised' : day.absence ? 'border-transparent bg-primary/12' : 'hover:border-line-strong'"
+              :class="[
+                day.holiday ? 'border-transparent bg-raised' : day.absence ? 'border-transparent bg-primary/12' : 'hover:border-line-strong',
+                'data-[state=open]:border-primary',
+              ]"
             >
               <span class="font-mono text-xs text-muted-foreground">{{ shortDate(day.date) }}</span>
               <span v-if="day.holiday" class="truncate font-medium">{{ day.holiday }}</span>
@@ -81,7 +85,7 @@ function meetingsText(count: number): string {
                 </span>
               </p>
             </template>
-            <div class="flex justify-end">
+            <div class="-mx-2.5 flex justify-end border-t px-2.5 pt-2">
               <Button variant="ghost" size="sm" as-child>
                 <NuxtLink :to="`/?date=${day.date}`">
                   Tag öffnen
