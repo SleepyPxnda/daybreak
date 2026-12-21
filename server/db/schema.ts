@@ -145,6 +145,15 @@ export const taskStep = sqliteTable('task_step', {
   index('task_step_task_sort_idx').on(t.taskId, t.sortOrder),
 ])
 
+export const taskLogEntry = sqliteTable('task_log_entry', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  taskId: integer('task_id').notNull().references(() => task.id, { onDelete: 'cascade' }),
+  text: text('text').notNull(),
+  createdAt: createdAt(),
+}, t => [
+  index('task_log_entry_task_created_idx').on(t.taskId, t.createdAt),
+])
+
 export const note = sqliteTable('note', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   title: text('title').notNull(),

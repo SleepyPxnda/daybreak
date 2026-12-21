@@ -4,6 +4,7 @@ import { de } from 'date-fns/locale'
 import { ArrowLeft, CheckCircle2, Circle, CircleCheck, CircleDot, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
 import TaskNotes from '~/components/notes/TaskNotes.vue'
 import TaskSteps from '~/components/tasks/TaskSteps.vue'
+import TaskTimeline from '~/components/tasks/TaskTimeline.vue'
 import { TODO_KINDS } from '#shared/utils/todos'
 
 const route = useRoute()
@@ -16,6 +17,7 @@ const { data: notes } = useFetch('/api/notes', { key: 'task-notes', query: { tas
 // Other notes whose text references this task's key
 const { data: mentioningNotes } = useFetch('/api/notes', { key: 'task-note-mentions', query: { mentionsTaskId: id, includeContent: '1' }, default: () => [] })
 const { data: steps } = useTaskSteps(id)
+const { data: timelineDays } = useTaskTimeline(id)
 
 useHead({ title: () => `${task.value?.key ? `${task.value.key} ` : ''}${task.value?.title ?? 'Aufgabe'} · daybreak` })
 
@@ -65,7 +67,7 @@ async function statusToggle() {
 
 async function closeOrReopen() {
   const status = task.value?.status === 'open' ? 'closed' : 'open'
-  await runAction(() => api(`/api/tasks/${id.value}`, { method: 'PATCH', body: { status } }), ['task-detail', ...MASTER_DATA_KEYS])
+  await runAction(() => api(`/api/tasks/${id.value}`, { method: 'PATCH', body: { status } }), ['task-detail', 'task-timeline', ...MASTER_DATA_KEYS])
 }
 
 async function remove() {
@@ -158,6 +160,8 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
     </div>
 
     <TaskSteps :task-id="task.id" :steps="steps" />
+
+    <TaskTimeline :task-id="task.id" :days="timelineDays" />
 
     <TaskNotes :task-id="task.id" :task-title="task.title" :notes="notes" :mentioning-notes="mentioningNotes" />
 
