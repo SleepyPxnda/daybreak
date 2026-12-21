@@ -186,11 +186,28 @@ await insert('block', blocks.map(b => ({
 
 await insert('day', dayRows)
 
+// --- Last working day before today (for /daily "Gestern") ---
+function previousWorkday(d) {
+  let p = addDays(d, -1)
+  while (weekday(p) > 5 || ['vacation', 'sick', 'flex_day'].includes(dayType[p]?.type)) p = addDays(p, -1)
+  return p
+}
+const yesterday = previousWorkday(today)
+
 // --- Task log entries ---
 await insert('task_log_entry', [
-  { task_id: 2, text: 'Doku von Stripe gelesen, v2 schickt Events gebündelt', created_at: iso(addDays(today, -1), 540) },
-  { task_id: 2, text: 'Staging-Config fehlt noch, Ticket bei Ops angefragt', created_at: iso(addDays(today, -1), 990) },
+  { task_id: 2, text: 'Doku von Stripe gelesen, v2 schickt Events gebündelt', created_at: iso(yesterday, 540) },
+  { task_id: 2, text: 'Staging-Config fehlt noch, Ticket bei Ops angefragt', created_at: iso(yesterday, 990) },
   { task_id: 2, text: 'Mit Jana geklärt: alte Route bleibt bis Januar aktiv', created_at: iso(today, 560) },
+])
+
+// --- Task steps done on the last working day (for /daily "Gestern") ---
+await insert('task_step', [
+  { task_id: 2, text: 'Callback-Route bauen', sort_order: 0, done_at: iso(yesterday, 600), comment: 'läuft lokal gegen den Test-IdP', created_at: iso(addDays(yesterday, -1)) },
+  { task_id: 2, text: 'Rollen aus Claims mappen', sort_order: 1, done_at: null, comment: null, created_at: iso(yesterday) },
+  { task_id: 2, text: 'Alten Login entfernen', sort_order: 2, done_at: null, comment: null, created_at: iso(yesterday) },
+  { task_id: 3, text: 'Cache für pnpm-Store', sort_order: 0, done_at: iso(yesterday, 660), comment: 'Build von 6 auf 2 Minuten', created_at: iso(addDays(yesterday, -1)) },
+  { task_id: 3, text: 'Staging-Runner umziehen', sort_order: 1, done_at: null, comment: null, created_at: iso(yesterday) },
 ])
 
 // --- Todos ---
