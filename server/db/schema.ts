@@ -163,10 +163,13 @@ export const note = sqliteTable('note', {
   taskId: integer('task_id').references(() => task.id),
   accountId: integer('account_id').references(() => account.id),
   pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+  /** Day of the daily note this note belongs to - the daily screen finds its note by this, not by title */
+  dailyDate: text('daily_date'),
   createdAt: createdAt(),
   updatedAt: text('updated_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
 }, t => [
   index('note_updated_idx').on(t.updatedAt),
+  uniqueIndex('note_daily_date_uq').on(t.dailyDate),
 ])
 
 export const vacationEntitlement = sqliteTable('vacation_entitlement', {

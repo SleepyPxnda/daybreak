@@ -32,6 +32,14 @@ export function isoToBerlinDay(iso: string): IsoDate {
   return BERLIN_DAY_FORMAT.format(new Date(iso))
 }
 
+const BERLIN_TIME_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** Minutes since midnight of an ISO timestamp, read in Europe/Berlin regardless of the process time zone. */
+export function isoToBerlinMinutes(iso: string): number {
+  const [hours, minutes] = BERLIN_TIME_FORMAT.format(new Date(iso)).split(':').map(Number)
+  return hours! * 60 + minutes!
+}
+
 export function addDays(date: IsoDate, days: number): IsoDate {
   return toIsoDate(addDaysToDate(toDate(date), days))
 }

@@ -6,6 +6,7 @@ import {
   ChartPie,
   FolderKanban,
   ListTodo,
+  MessagesSquare,
   NotebookPen,
   Settings,
   Sunrise,
@@ -35,6 +36,7 @@ const groups = [
     title: 'Zeit',
     entries: [
       { title: 'Heute', to: '/', icon: Sunrise },
+      { title: 'Daily', to: '/daily', icon: MessagesSquare },
       { title: 'Woche', to: '/week', icon: CalendarRange },
       { title: 'Übersicht', to: '/overview', icon: BarChart3 },
       { title: 'Statistiken', to: '/statistics', icon: ChartPie },

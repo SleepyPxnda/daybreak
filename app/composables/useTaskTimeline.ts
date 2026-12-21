@@ -4,4 +4,4 @@ export function useTaskTimeline(taskId: Ref<number>) {
   return useFetch(() => `/api/tasks/${taskId.value}/timeline`, { key: 'task-timeline', default: () => [] as TaskTimelineDay[] })
 }
 
-export const LOG_KEYS = ['task-timeline']
+export const LOG_KEYS = ['task-timeline', 'daily']

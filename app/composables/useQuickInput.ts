@@ -9,7 +9,7 @@ import { currentTaskId as resolveCurrentTaskId } from '#shared/utils/taskSteps'
 import type { BlockKind, BlockStatus } from '#shared/utils/blocks'
 
 /** useFetch keys of the todo lists */
-export const TODO_KEYS = ['todos-open', 'todos-done', 'task-todos']
+export const TODO_KEYS = ['todos-open', 'todos-done', 'task-todos', 'daily']
 
 function dayText(date: string): string {
   if (date === today()) return 'heute'
