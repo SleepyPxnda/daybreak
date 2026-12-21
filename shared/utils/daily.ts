@@ -1,9 +1,11 @@
-import type { TargetSettings, DayEntry } from './target'
+import type { TargetSettings, DayEntry, DayType } from './target'
 import { dayInfo } from './target'
 import type { IsoDate } from './time'
-import { addDays, isoToBerlinMinutes } from './time'
+import { addDays, isoToBerlinMinutes, weekday } from './time'
 import type { TodoBasis } from './todos'
-import { isDue, sortTodos } from './todos'
+import { cutoffDate, isDue, sortTodos } from './todos'
+
+const UPCOMING_DAYS_SAFETY_LIMIT = 365
 
 const LAST_WORKDAY_LOOKBACK_DAYS = 31
 
@@ -231,4 +233,78 @@ export function dueTodos<T extends TodoBasis>(todos: T[], today: IsoDate): T[] {
 export function dailyNoteTitle(date: IsoDate): string {
   const [, month, day] = date.split('-')
   return `Daily ${Number(day)}.${Number(month)}.`
+}
+
+export function upcomingDays(today: IsoDate, settings: TargetSettings, count = 7): IsoDate[] {
+  const days: IsoDate[] = []
+  let date = today
+  for (let i = 0; days.length < count && i < UPCOMING_DAYS_SAFETY_LIMIT; i++) {
+    date = addDays(date, 1)
+    if (settings.workdays.includes(weekday(date))) days.push(date)
+  }
+  return days
+}
+
+export type DailyUpcomingAbsence = Exclude<DayType, 'work'>
+
+export interface DailyUpcomingMeeting {
+  start: number
+  end: number
+  title: string
+}
+
+export interface DailyUpcomingDay<T = TodoBasis> {
+  date: IsoDate
+  holiday: string | null
+  absence: DailyUpcomingAbsence | null
+  meetings: DailyUpcomingMeeting[]
+  todos: T[]
+}
+
+export interface DailyUpcomingEventBasis {
+  date: IsoDate
+  start: number
+  end: number
+  title: string
+}
+
+export interface BuildUpcomingInput<T extends TodoBasis> {
+  today: IsoDate
+  days: IsoDate[]
+  dayEntries: Record<IsoDate, DayEntry>
+  settings: TargetSettings
+  events: DailyUpcomingEventBasis[]
+  todos: T[]
+}
+
+export function buildUpcoming<T extends TodoBasis>(input: BuildUpcomingInput<T>): DailyUpcomingDay<T>[] {
+  const { today, days, dayEntries, settings, events, todos } = input
+  const lastDay = days[days.length - 1]
+
+  const buckets = new Map<IsoDate, T[]>(days.map(date => [date, []]))
+  if (lastDay !== undefined) {
+    for (const todoItem of todos) {
+      const cutoff = cutoffDate(todoItem)
+      if (todoItem.doneAt !== null || cutoff === null || isDue(todoItem, today) || cutoff > lastDay) continue
+      const bucketDate = days.find(date => date >= cutoff)
+      if (bucketDate !== undefined) buckets.get(bucketDate)!.push(todoItem)
+    }
+  }
+
+  return days.map((date) => {
+    const info = dayInfo(date, dayEntries[date], settings)
+    const holiday = info.holiday ?? null
+    const absence = holiday || info.type === 'work' ? null : info.type
+
+    return {
+      date,
+      holiday,
+      absence,
+      meetings: events
+        .filter(event => event.date === date)
+        .sort((a, b) => a.start - b.start)
+        .map(({ start, end, title }) => ({ start, end, title })),
+      todos: sortTodos(buckets.get(date) ?? [], today),
+    }
+  })
 }

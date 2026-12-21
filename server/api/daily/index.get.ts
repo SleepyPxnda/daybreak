@@ -1,9 +1,9 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm'
-import { task, block, account, template, taskStep, taskLogEntry, todo, note } from '../../db/schema'
+import { task, block, account, template, taskStep, taskLogEntry, todo, note, calendarEvent, calendarException } from '../../db/schema'
 import { db } from '../../db/client'
 import { blockWithDisplay } from '../../utils/blockView'
 import { todoWithReference } from '../../utils/todos'
-import { buildYesterday, buildTodayPlan, openStepsByPlan, dueTodos, lastWorkday } from '#shared/utils/daily'
+import { buildYesterday, buildTodayPlan, openStepsByPlan, dueTodos, lastWorkday, upcomingDays, buildUpcoming } from '#shared/utils/daily'
 import { addDays, isoToBerlinDay, today as todayDate } from '#shared/utils/time'
 
 const LAST_WORKDAY_LOOKBACK_DAYS = 31
@@ -13,7 +13,10 @@ export default defineEventHandler(async () => {
   const settings = await loadSettings()
   await refreshCalendarIfStale(settings)
 
-  const days = await loadDayEntries(addDays(today, -LAST_WORKDAY_LOOKBACK_DAYS), today)
+  const upcomingWindow = upcomingDays(today, settings)
+  const lastUpcomingDay = upcomingWindow[upcomingWindow.length - 1] ?? today
+
+  const days = await loadDayEntries(addDays(today, -LAST_WORKDAY_LOOKBACK_DAYS), lastUpcomingDay)
   const yesterday = lastWorkday(today, days, settings)
 
   const from = yesterday ?? today
@@ -83,12 +86,31 @@ export default defineEventHandler(async () => {
     .from(note)
     .where(eq(note.dailyDate, today))
 
+  const [upcomingEvents, exceptions] = await Promise.all([
+    upcomingWindow.length
+      ? db.select({ date: calendarEvent.date, start: calendarEvent.start, end: calendarEvent.end, title: calendarEvent.title, key: calendarEvent.key })
+          .from(calendarEvent)
+          .where(and(gte(calendarEvent.date, addDays(today, 1)), lte(calendarEvent.date, lastUpcomingDay)))
+      : [],
+    db.select({ key: calendarException.key }).from(calendarException),
+  ])
+  const exceptionKeys = new Set(exceptions.map(e => e.key))
+  const upcoming = buildUpcoming({
+    today,
+    days: upcomingWindow,
+    dayEntries: days,
+    settings,
+    events: upcomingEvents.filter(event => !exceptionKeys.has(event.key)),
+    todos: openTodos,
+  })
+
   return {
     today,
     yesterday: yesterdayResult,
     plan,
     openSteps,
     todos,
+    upcoming,
     note: dailyNote ?? null,
   }
 })
