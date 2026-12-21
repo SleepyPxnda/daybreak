@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The "Daily" page now has a "Kommende Tage" strip showing the next 7 workdays: a tile per day with holidays, absences, the number of calendar meetings and due reminders or waiting-for items, and a popover with the day's meetings, due items and a link to open that day.
 - New "Daily" page (`/daily`) for the daily stand-up: a "Gestern" card with the last workday's activity (tasks and accounts with their done steps, log entries and closed badge), a "Heute" card with the plan, tickable open steps and due reminders/waiting-for items, a vacation chip in the header and an autosaving "Daily-Notiz" linked to a meeting note for that day.
 - A task page now has a "Verlauf" card below "Schritte" with its full history, newest first and grouped by day: the person's own log entries, done steps with comments, linked notes and when the task was created or closed, plus the booked time per day; log entries can be edited inline and deleted with undo. Quick input gets `l <text>` for a log entry and `s <text>` for a step, both targeting a task key or the current task the same way `nm`/`np`/`ni` do.
 - A task can now keep a checklist of its steps: a "Schritte" card on the task page to add, tick (with an optional comment), edit, reorder and delete steps; `/accounts` shows a task's progress as `<done>/<total>`; "Heute" gets a "Schritte" card for the open steps of the current task; closing a task with open steps asks for confirmation first.
