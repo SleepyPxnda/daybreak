@@ -6,14 +6,14 @@ import { Palmtree } from '@lucide/vue'
 const { data } = useFetch('/api/vacation/next', { key: 'next-vacation' })
 const vacation = computed(() => data.value?.vacation ?? null)
 
-const f = (d: string) => format(toDate(d), 'EEE d.M.', { locale: de })
+const formatDay = (date: string) => format(toDate(date), 'EEE d.M.', { locale: de })
 
 const text = computed(() => {
-  const u = vacation.value
-  if (!u) return 'Kein Urlaub geplant'
-  if (u.running) return `Im Urlaub bis ${f(u.to)}`
-  if (u.daysUntil === 1) return `Urlaub ab morgen · ${f(u.from)}`
-  return `Urlaub in ${u.daysUntil} Tagen · ab ${f(u.from)}`
+  const next = vacation.value
+  if (!next) return 'Kein Urlaub geplant'
+  if (next.running) return `Im Urlaub bis ${formatDay(next.to)}`
+  if (next.daysUntil === 1) return `Urlaub ab morgen · ${formatDay(next.from)}`
+  return `Urlaub in ${next.daysUntil} Tagen · ab ${formatDay(next.from)}`
 })
 </script>
 

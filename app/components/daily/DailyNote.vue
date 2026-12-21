@@ -8,6 +8,7 @@ const content = ref('')
 const saving = ref(false)
 const savedNote = ref<{ id: number, title: string, updatedAt: string } | null>(null)
 let lastSaved = ''
+let saveAgain = false
 
 function copyFromProps() {
   content.value = props.note?.content ?? ''
@@ -20,15 +21,25 @@ watch(() => props.note, () => {
 }, { immediate: true })
 
 async function save() {
+  if (saving.value) {
+    saveAgain = true
+    return
+  }
   if (content.value === lastSaved) return
   saving.value = true
+  const sent = content.value
   const saved = await runAction(() => api<{ id: number, title: string, content: string, updatedAt: string }>(
-    '/api/daily/note', { method: 'PUT', body: { content: content.value } },
+    '/api/daily/note', { method: 'PUT', body: { content: sent } },
   ), [...DAILY_KEYS, ...NOTE_KEYS])
   saving.value = false
-  if (!saved) return
-  lastSaved = saved.content
-  savedNote.value = { id: saved.id, title: saved.title, updatedAt: saved.updatedAt }
+  if (saved) {
+    lastSaved = saved.content
+    savedNote.value = { id: saved.id, title: saved.title, updatedAt: saved.updatedAt }
+  }
+  if (saveAgain) {
+    saveAgain = false
+    if (content.value !== sent) await save()
+  }
 }
 
 const saveDebounced = useDebounceFn(save, 800)
@@ -49,7 +60,7 @@ const statusText = computed(() => {
       <CardTitle>Daily-Notiz</CardTitle>
     </CardHeader>
     <CardContent class="grid gap-1.5 px-4 pb-4">
-      <Textarea v-model="content" rows="4" placeholder="Was willst du im Daily sagen?" @blur="save" />
+      <Textarea v-model="content" rows="4" class="min-h-24" placeholder="Was willst du im Daily sagen?" @blur="save" />
       <p class="h-5 text-xs text-muted-foreground">
         {{ statusText }}
         <template v-if="!saving && savedNote">

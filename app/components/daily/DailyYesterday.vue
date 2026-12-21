@@ -13,7 +13,7 @@ const headerDate = computed(() => (props.date ? format(toDate(props.date), 'EEEE
   <Card class="gap-0 pb-0">
     <CardHeader>
       <CardTitle class="flex items-baseline justify-between gap-2">
-        <span>Gestern <span class="text-sm font-normal text-muted-foreground">· {{ headerDate }}</span></span>
+        <span>Gestern <span v-if="date" class="text-sm font-normal text-muted-foreground">· {{ headerDate }}</span></span>
         <span v-if="date" class="text-sm font-normal text-muted-foreground">{{ rows.length }} Aufgabe{{ rows.length === 1 ? '' : 'n' }}</span>
       </CardTitle>
     </CardHeader>
@@ -32,14 +32,14 @@ const headerDate = computed(() => (props.date ? format(toDate(props.date), 'EEEE
         >
           <span class="size-2.5 shrink-0 rounded-full" :class="accountColorClasses(row.accountColor).dot" />
           <TaskKey v-if="row.key" :value="row.key" :color="row.accountColor" />
-          <span class="min-w-0 flex-1 truncate">{{ row.title }}</span>
+          <span class="fade-end min-w-0 flex-1">{{ row.title }}</span>
           <Badge v-if="row.closed" variant="outline" class="border-transparent bg-success-subtle text-positive">
             abgeschlossen
           </Badge>
         </NuxtLink>
         <div v-else class="flex items-center gap-1.5 text-sm font-medium">
           <span class="size-2.5 shrink-0 rounded-full" :class="accountColorClasses(row.accountColor).dot" />
-          <span class="min-w-0 flex-1 truncate">{{ row.title }}</span>
+          <span class="fade-end min-w-0 flex-1">{{ row.title }}</span>
         </div>
         <div v-for="(item, index) in row.items" :key="index" class="mt-1 flex items-start gap-2.5 py-0.5 pl-[22px] text-sm">
           <CircleCheck v-if="item.kind === 'step'" class="mt-0.5 size-4 shrink-0 text-positive" />

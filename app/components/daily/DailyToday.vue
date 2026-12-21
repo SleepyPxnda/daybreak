@@ -26,8 +26,8 @@ async function popoverDiscard(stepId: number) {
   await runAction(() => api(`/api/steps/${stepId}`, { method: 'PATCH', body: { done: true } }), STEP_KEYS)
 }
 
-function reminderText(t: TodoRow): string {
-  return t.dueDate !== null && t.dueDate < todayDate.value ? 'überfällig' : 'heute'
+function reminderText(todoItem: TodoRow): string {
+  return todoItem.dueDate !== null && todoItem.dueDate < todayDate.value ? 'überfällig' : 'heute'
 }
 </script>
 
@@ -46,7 +46,7 @@ function reminderText(t: TodoRow): string {
       <div v-for="block in plan" :key="block.id" class="flex items-center gap-2.5 border-t px-4 py-1.5 text-sm">
         <span class="w-10 shrink-0 font-mono text-[13px] text-muted-foreground">{{ formatTime(block.start) }}</span>
         <span class="size-2.5 shrink-0 rounded-full" :class="accountColorClasses(block.accountColor).dot" />
-        <span class="min-w-0 flex-1 truncate">
+        <span class="fade-end min-w-0 flex-1">
           <TaskKey v-if="block.taskKey" :value="block.taskKey" :color="block.accountColor" /> {{ blockLabel(block) }}
         </span>
         <CalendarDays v-if="block.isCalendar" class="size-3.5 shrink-0 text-muted-foreground" />
@@ -70,7 +70,7 @@ function reminderText(t: TodoRow): string {
             <Checkbox :model-value="false" aria-label="Erledigt" title="Erledigt" @update:model-value="popoverStepId = step.id" />
           </StepDonePopover>
           <span class="min-w-0 flex-1 wrap-anywhere">{{ step.text }}</span>
-          <span class="shrink-0 text-xs text-muted-foreground">{{ group.taskKey ?? group.taskTitle }}</span>
+          <span class="max-w-[40%] shrink-0 overflow-hidden text-xs text-ellipsis whitespace-nowrap text-muted-foreground" :title="group.taskKey ?? group.taskTitle">{{ group.taskKey ?? group.taskTitle }}</span>
         </div>
         <NuxtLink v-if="group.moreCount" :to="`/tasks/${group.taskId}`" class="block border-t px-4 py-1.5 text-xs text-muted-foreground hover:underline">
           + {{ group.moreCount }} weitere
@@ -83,16 +83,16 @@ function reminderText(t: TodoRow): string {
       <p v-if="!todos.length" class="border-t px-4 py-2 text-sm text-muted-foreground">
         Nichts fällig.
       </p>
-      <NuxtLink v-for="t in todos" :key="t.id" to="/todos" class="flex items-center gap-2.5 border-t px-4 py-1.5 text-sm hover:bg-raised">
-        <Bell v-if="t.kind === 'reminder'" class="size-4 shrink-0 text-muted-foreground" />
+      <NuxtLink v-for="todoItem in todos" :key="todoItem.id" to="/todos" class="flex items-center gap-2.5 border-t px-4 py-1.5 text-sm hover:bg-raised">
+        <Bell v-if="todoItem.kind === 'reminder'" class="size-4 shrink-0 text-muted-foreground" />
         <Clock v-else class="size-4 shrink-0 text-warning" />
         <span class="min-w-0 flex-1 wrap-anywhere">
-          {{ t.text }}<span v-if="t.kind === 'waiting_for' && t.person" class="text-muted-foreground"> · {{ t.person }}</span>
+          {{ todoItem.text }}<span v-if="todoItem.kind === 'waiting_for' && todoItem.person" class="text-muted-foreground"> · {{ todoItem.person }}</span>
         </span>
-        <span v-if="t.kind === 'reminder'" class="shrink-0 text-xs" :class="reminderText(t) === 'überfällig' ? 'font-medium text-warning' : 'text-muted-foreground'">
-          {{ reminderText(t) }}
+        <span v-if="todoItem.kind === 'reminder'" class="shrink-0 text-xs" :class="reminderText(todoItem) === 'überfällig' ? 'font-medium text-warning' : 'text-muted-foreground'">
+          {{ reminderText(todoItem) }}
         </span>
-        <span v-else class="shrink-0 text-xs text-warning">{{ ageText(daysSince(t.createdAt, todayDate)) }}</span>
+        <span v-else class="shrink-0 text-xs text-warning">{{ ageText(daysSince(todoItem.createdAt, todayDate)) }}</span>
       </NuxtLink>
     </CardContent>
   </Card>
