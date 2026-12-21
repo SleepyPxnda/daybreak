@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildTodayPlan, buildYesterday, dailyNoteTitle, dueTodos, lastWorkday, openStepsByPlan } from '../shared/utils/daily'
-import type { DailyPlanBlockBasis } from '../shared/utils/daily'
+import { buildTodayPlan, buildUpcoming, buildYesterday, dailyNoteTitle, dueTodos, lastWorkday, openStepsByPlan, upcomingDays } from '../shared/utils/daily'
+import type { DailyPlanBlockBasis, DailyUpcomingEventBasis } from '../shared/utils/daily'
 import { isoToBerlinDay } from '../shared/utils/time'
 import type { TodoBasis } from '../shared/utils/todos'
 
@@ -155,5 +155,86 @@ describe('dailyNoteTitle', () => {
   it('formats the title from the date', () => {
     expect(dailyNoteTitle('2026-12-21')).toBe('Daily 21.12.')
     expect(dailyNoteTitle('2026-01-05')).toBe('Daily 5.1.')
+  })
+})
+
+describe('upcomingDays', () => {
+  it('the next 7 workdays after a Monday, weekend skipped', () => {
+    expect(upcomingDays('2026-12-21', settings)).toEqual([
+      '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29', '2026-12-30',
+    ])
+  })
+
+  it('the next 7 workdays after a Friday, weekend skipped', () => {
+    expect(upcomingDays('2026-12-18', settings)).toEqual([
+      '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-28', '2026-12-29',
+    ])
+  })
+
+  it('custom workdays skip Friday too', () => {
+    const monThu = { ...settings, workdays: [1, 2, 3, 4] }
+    expect(upcomingDays('2026-12-21', monThu)).toEqual([
+      '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
+    ])
+  })
+
+  it('a holiday stays in the list', () => {
+    expect(upcomingDays('2026-12-21', settings)).toContain('2026-12-25')
+  })
+})
+
+describe('buildUpcoming', () => {
+  const todo = (part: Partial<TodoBasis>): TodoBasis => ({
+    id: 0, kind: 'reminder', sortOrder: 0, doneAt: null, createdAt: '2026-12-01T00:00:00.000Z', ...part,
+  })
+  const days = upcomingDays('2026-12-21', settings)
+
+  it('holiday wins over a stored absence; absence types map to "absence"; work maps to null', () => {
+    const dayEntries = {
+      '2026-12-25': { date: '2026-12-25', type: 'vacation' as const },
+      '2026-12-22': { date: '2026-12-22', type: 'half_vacation' as const },
+      '2026-12-23': { date: '2026-12-23', type: 'flex_day' as const },
+      '2026-12-24': { date: '2026-12-24', type: 'sick' as const },
+      '2026-12-28': { date: '2026-12-28', type: 'work' as const },
+    }
+    const result = buildUpcoming({ today: '2026-12-21', days, dayEntries, settings, events: [], todos: [] })
+    expect(result.find(d => d.date === '2026-12-25')).toMatchObject({ holiday: '1. Weihnachtstag', absence: null })
+    expect(result.find(d => d.date === '2026-12-22')).toMatchObject({ holiday: null, absence: 'half_vacation' })
+    expect(result.find(d => d.date === '2026-12-23')).toMatchObject({ holiday: null, absence: 'flex_day' })
+    expect(result.find(d => d.date === '2026-12-24')).toMatchObject({ holiday: null, absence: 'sick' })
+    expect(result.find(d => d.date === '2026-12-28')).toMatchObject({ holiday: null, absence: null })
+  })
+
+  it('sorts meetings of a day by start and ignores events of other dates', () => {
+    const events: DailyUpcomingEventBasis[] = [
+      { date: '2026-12-22', start: 900, end: 930, title: 'Later' },
+      { date: '2026-12-22', start: 540, end: 570, title: 'Earlier' },
+      { date: '2026-12-24', start: 600, end: 630, title: 'Other day' },
+    ]
+    const result = buildUpcoming({ today: '2026-12-21', days, dayEntries: {}, settings, events, todos: [] })
+    expect(result.find(d => d.date === '2026-12-22')!.meetings.map(m => m.title)).toEqual(['Earlier', 'Later'])
+    expect(result.find(d => d.date === '2026-12-23')!.meetings).toEqual([])
+  })
+
+  it('buckets a reminder due on a shown day, a waiting-for by follow-up date, a Saturday due date onto Monday, excludes overdue/today/past-window/done, orders by sortTodos', () => {
+    const todos: TodoBasis[] = [
+      todo({ id: 1, dueDate: '2026-12-23' }),
+      todo({ id: 2, kind: 'waiting_for', followUpDate: '2026-12-23' }),
+      todo({ id: 3, dueDate: '2026-12-26', sortOrder: 5 }), // Saturday -> Monday 28.
+      todo({ id: 4, dueDate: '2026-12-26', sortOrder: 1 }), // Saturday -> Monday 28.
+      todo({ id: 5, dueDate: '2026-12-21' }), // today, excluded
+      todo({ id: 6, dueDate: '2026-12-18' }), // overdue, excluded
+      todo({ id: 7, dueDate: '2027-01-10' }), // past the window, excluded
+      todo({ id: 8, dueDate: null }), // undated, excluded
+      todo({ id: 9, dueDate: '2026-12-23', doneAt: '2026-12-20T00:00:00.000Z' }), // done, excluded
+    ]
+    const result = buildUpcoming({ today: '2026-12-21', days, dayEntries: {}, settings, events: [], todos })
+    expect(result.find(d => d.date === '2026-12-23')!.todos.map(t => t.id)).toEqual([1, 2])
+    expect(result.find(d => d.date === '2026-12-28')!.todos.map(t => t.id)).toEqual([4, 3])
+  })
+
+  it('with no calendar events every day has an empty meetings list', () => {
+    const result = buildUpcoming({ today: '2026-12-21', days, dayEntries: {}, settings, events: [], todos: [] })
+    expect(result.every(d => d.meetings.length === 0)).toBe(true)
   })
 })

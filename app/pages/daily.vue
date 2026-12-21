@@ -3,6 +3,7 @@ import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import DailyYesterday from '~/components/daily/DailyYesterday.vue'
 import DailyToday from '~/components/daily/DailyToday.vue'
+import DailyUpcoming from '~/components/daily/DailyUpcoming.vue'
 import DailyNote from '~/components/daily/DailyNote.vue'
 import DailyVacationChip from '~/components/daily/DailyVacationChip.vue'
 
@@ -32,6 +33,8 @@ watch(todayDate, () => refreshNuxtData(DAILY_KEYS))
       <DailyYesterday :date="data.yesterday?.date ?? null" :rows="data.yesterday?.rows ?? []" />
       <DailyToday :plan="data.plan" :open-steps="data.openSteps" :todos="data.todos" />
     </div>
+
+    <DailyUpcoming v-if="data" :days="data.upcoming" />
 
     <DailyNote v-if="data" :note="data.note" />
   </div>
