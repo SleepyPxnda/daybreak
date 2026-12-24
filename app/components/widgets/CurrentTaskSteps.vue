@@ -82,7 +82,7 @@ async function popoverDiscard(step: TaskStepRow) {
           </StepDonePopover>
           <span class="min-w-0 flex-1 wrap-anywhere">{{ step.text }}</span>
         </div>
-        <NuxtLink v-if="moreCount" :to="`/tasks/${task.id}`" class="border-b px-4 py-1.5 text-xs text-muted-foreground hover:underline">
+        <NuxtLink v-if="moreCount" :to="`/tasks/${task.id}`" class="border-b px-4 py-1.5 text-xs text-muted-foreground last:border-b-0 hover:underline">
           + {{ moreCount }} weitere
         </NuxtLink>
       </template>

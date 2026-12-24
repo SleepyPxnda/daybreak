@@ -10,12 +10,19 @@ const saving = ref(false)
 
 async function add() {
   (field.value?.$el as HTMLInputElement | undefined)?.focus()
-  const text = draft.value.trim()
+  const submitted = draft.value
+  const text = submitted.trim()
   if (!text || saving.value) return
   saving.value = true
-  const created = await runAction(() => api(`/api/tasks/${props.taskId}/steps`, { method: 'POST', body: { text } }), STEP_KEYS)
-  saving.value = false
-  if (created && draft.value.trim() === text) draft.value = ''
+  await runAction(async () => {
+    try {
+      await api(`/api/tasks/${props.taskId}/steps`, { method: 'POST', body: { text } })
+      if (draft.value.startsWith(submitted)) draft.value = draft.value.slice(submitted.length)
+    }
+    finally {
+      saving.value = false
+    }
+  }, STEP_KEYS)
 }
 </script>
 
