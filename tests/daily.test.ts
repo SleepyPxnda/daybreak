@@ -127,6 +127,23 @@ describe('openStepsByPlan', () => {
     expect(groups[1]).toEqual({ taskId: 2, taskKey: null, taskTitle: 'Task Two', steps: [{ id: 7, text: 'G' }], moreCount: 0 })
   })
 
+  it('keeps a keyed task without open steps as an empty group and leaves out an unkeyed one, in plan order', () => {
+    const plan = [
+      { taskId: 1, taskKey: 'T-1', taskTitle: 'Task One' },
+      { taskId: 2, taskKey: null, taskTitle: 'Daily' },
+      { taskId: 3, taskKey: 'T-3', taskTitle: 'Task Three' },
+    ]
+    const steps = [
+      { id: 1, taskId: 1, text: 'A', doneAt: '2026-12-18T10:00:00.000Z' },
+      { id: 2, taskId: 3, text: 'B', doneAt: null },
+    ]
+
+    expect(openStepsByPlan({ plan, steps })).toEqual([
+      { taskId: 1, taskKey: 'T-1', taskTitle: 'Task One', steps: [], moreCount: 0 },
+      { taskId: 3, taskKey: 'T-3', taskTitle: 'Task Three', steps: [{ id: 2, text: 'B' }], moreCount: 0 },
+    ])
+  })
+
   it('reports the remaining count beyond the per-task maximum', () => {
     const plan = [{ taskId: 1, taskKey: 'T-1', taskTitle: 'Task One' }]
     const steps = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, taskId: 1, text: `S${i}`, doneAt: null }))

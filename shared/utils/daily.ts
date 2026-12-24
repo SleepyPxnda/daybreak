@@ -201,6 +201,7 @@ export interface DailyOpenStepsGroup {
 /**
  * "Heute → Offene Schritte": open steps of every task with a work block today, tasks in plan
  * order, steps in stored order, at most `maxPerTask` per task plus the remaining count.
+ * A task with a key is listed even without open steps.
  */
 export function openStepsByPlan(
   input: { plan: Pick<DailyPlanRow, 'taskId' | 'taskKey' | 'taskTitle'>[], steps: DailyOpenStepBasis[] },
@@ -212,7 +213,7 @@ export function openStepsByPlan(
     if (block.taskId === null || seen.has(block.taskId)) continue
     seen.add(block.taskId)
     const openSteps = input.steps.filter(s => s.taskId === block.taskId && s.doneAt === null)
-    if (!openSteps.length) continue
+    if (!openSteps.length && !block.taskKey) continue
     groups.push({
       taskId: block.taskId,
       taskKey: block.taskKey,

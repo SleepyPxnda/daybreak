@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { Bell, CalendarDays, Clock } from '@lucide/vue'
+import { Bell, CalendarDays, Clock, Plus } from '@lucide/vue'
 import type { DailyOpenStepsGroup, DailyPlanRow } from '#shared/utils/daily'
 import { ageText, daysSince } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
+import StepAddField from '~/components/tasks/StepAddField.vue'
 import StepDonePopover from '~/components/tasks/StepDonePopover.vue'
 
-defineProps<{ plan: DailyPlanRow[], openSteps: DailyOpenStepsGroup[], todos: TodoRow[] }>()
+const props = defineProps<{ plan: DailyPlanRow[], openSteps: DailyOpenStepsGroup[], todos: TodoRow[] }>()
 
 const todayDate = useToday()
+
+function taskColor(taskId: number) {
+  return props.plan.find(block => block.taskId === taskId)?.accountColor
+}
 
 function blockLabel(block: DailyPlanRow): string {
   if (block.taskTitle) return block.taskTitle
@@ -59,6 +64,22 @@ function reminderText(todoItem: TodoRow): string {
         Keine offenen Schritte.
       </p>
       <template v-for="group in openSteps" :key="group.taskId">
+        <div class="flex items-center gap-2 border-t px-4 py-1 text-sm font-medium">
+          <NuxtLink :to="`/tasks/${group.taskId}`" class="flex min-w-0 flex-1 items-center gap-1.5 hover:underline">
+            <TaskKey v-if="group.taskKey" :value="group.taskKey" :color="taskColor(group.taskId)" />
+            <span class="min-w-0 truncate" :title="group.taskTitle">{{ group.taskTitle }}</span>
+          </NuxtLink>
+          <Popover>
+            <PopoverTrigger as-child>
+              <Button variant="ghost" size="sm" class="shrink-0">
+                <Plus /> Schritt
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" class="w-80">
+              <StepAddField :task-id="group.taskId" focus-on-mount />
+            </PopoverContent>
+          </Popover>
+        </div>
         <div v-for="step in group.steps" :key="step.id" class="flex items-center gap-2.5 border-t px-4 py-1.5 text-sm">
           <StepDonePopover
             :open="popoverStepId === step.id"
@@ -70,7 +91,6 @@ function reminderText(todoItem: TodoRow): string {
             <Checkbox :model-value="false" aria-label="Erledigt" title="Erledigt" @update:model-value="popoverStepId = step.id" />
           </StepDonePopover>
           <span class="min-w-0 flex-1 wrap-anywhere">{{ step.text }}</span>
-          <span class="max-w-[40%] shrink-0 overflow-hidden text-xs text-ellipsis whitespace-nowrap text-muted-foreground" :title="group.taskKey ?? group.taskTitle">{{ group.taskKey ?? group.taskTitle }}</span>
         </div>
         <NuxtLink v-if="group.moreCount" :to="`/tasks/${group.taskId}`" class="block border-t px-4 py-1.5 text-xs text-muted-foreground hover:underline">
           + {{ group.moreCount }} weitere
