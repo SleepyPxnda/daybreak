@@ -3,6 +3,8 @@ import { toast } from 'vue-sonner'
 import type { TodoRow } from '~/composables/useTodos'
 import TodoDonePopover from './TodoDonePopover.vue'
 
+defineOptions({ inheritAttrs: false })
+
 const props = defineProps<{ todo: Pick<TodoRow, 'id' | 'kind' | 'taskId' | 'comment'> }>()
 
 const popoverOpen = ref(false)
@@ -37,6 +39,6 @@ async function discard() {
 
 <template>
   <TodoDonePopover v-model:open="popoverOpen" :initial-comment="todo.comment" @save="save" @discard="discard">
-    <Checkbox :model-value="false" aria-label="Erledigt" title="Erledigt" @update:model-value="tick" />
+    <Checkbox v-bind="$attrs" :model-value="false" aria-label="Erledigt" title="Erledigt" @update:model-value="tick" />
   </TodoDonePopover>
 </template>
