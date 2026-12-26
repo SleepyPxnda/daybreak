@@ -288,13 +288,13 @@ describe('parseQuickInput - log entry and step', () => {
 
   it('l/s with an exact key (also a closed task)', () => {
     expect(parse('l PROJ-123 Deployment auf Staging')).toEqual({ type: 'logEntry', taskId: 10, text: 'Deployment auf Staging' })
-    expect(parse('s PROJ-124 Retry-Logik testen')).toEqual({ type: 'step', taskId: 11, text: 'Retry-Logik testen' })
+    expect(parse('s PROJ-124 Retry-Logik testen')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', taskId: 11, text: 'Retry-Logik testen' })
     expect(parse('l OLD-1 Übergabe dokumentiert')).toEqual({ type: 'logEntry', taskId: 13, text: 'Übergabe dokumentiert' })
   })
 
   it('without a key, uses the current task', () => {
     expect(parseQuickInput('l Deployment auf Staging', withCurrent)).toEqual({ type: 'logEntry', taskId: 10, text: 'Deployment auf Staging' })
-    expect(parseQuickInput('s Retry-Logik testen', withCurrent)).toEqual({ type: 'step', taskId: 10, text: 'Retry-Logik testen' })
+    expect(parseQuickInput('s Retry-Logik testen', withCurrent)).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', taskId: 10, text: 'Retry-Logik testen' })
   })
 
   it('without a key and without a current task -> error', () => {
@@ -319,6 +319,33 @@ describe('parseQuickInput - log entry and step', () => {
   it('rejects text over the length limit of the entry kind', () => {
     expect(parseQuickInput(`l ${'a'.repeat(280)}`, withCurrent)).toMatchObject({ type: 'logEntry' })
     expect(parseQuickInput(`l ${'a'.repeat(281)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 280 Zeichen)' })
-    expect(parseQuickInput(`s ${'a'.repeat(201)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 200 Zeichen)' })
+  })
+})
+
+describe('parseQuickInput - todos on a task', () => {
+  const withCurrent = { ...ctx, currentTaskId: 10 }
+
+  it('t/tl with an exact key as first word put the todo on that task', () => {
+    expect(parse('t PROJ-124 Release Notes')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', taskId: 11, text: 'Release Notes' })
+    expect(parse('tl proj-124 Aufräumen')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'long', taskId: 11, text: 'Aufräumen' })
+  })
+
+  it('t without a key stays loose, even with a current task', () => {
+    expect(parseQuickInput('t Release Notes', withCurrent)).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', text: 'Release Notes' })
+  })
+
+  it('a key without text -> Text fehlt', () => {
+    for (const input of ['t PROJ-124', 'tl PROJ-124', 's PROJ-124']) {
+      expect(parseQuickInput(input, withCurrent)).toEqual({ type: 'error', message: 'Text fehlt' })
+    }
+  })
+
+  it('s without a key and without a current task -> error', () => {
+    expect(parse('s Release Notes')).toEqual({ type: 'error', message: 'Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. s GB-114 …)' })
+  })
+
+  it('takes a due date at the end and rejects too long text', () => {
+    expect(parseQuickInput('s Release Notes bis 2026-12-31', withCurrent)).toMatchObject({ taskId: 10, text: 'Release Notes', cutoffDate: '2026-12-31' })
+    expect(parseQuickInput(`s ${'a'.repeat(1001)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 1000 Zeichen)' })
   })
 })

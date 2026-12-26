@@ -3,7 +3,7 @@ import { dayInfo } from './target'
 import type { IsoDate } from './time'
 import { addDays, isoToBerlinMinutes, weekday } from './time'
 import type { TodoBasis } from './todos'
-import { cutoffDate, isDue, sortTodos } from './todos'
+import { cutoffDate, isDue, openTodosByPlannedTask, plannedTaskIds, sortTodos } from './todos'
 
 const UPCOMING_DAYS_SAFETY_LIMIT = 365
 
@@ -31,8 +31,8 @@ export interface DailyYesterdayBlockBasis {
   accountId: number | null
 }
 
-export interface DailyYesterdayStepBasis {
-  taskId: number
+export interface DailyYesterdayTodoBasis {
+  taskId: number | null
   text: string
   doneAt: string | null
   comment: string | null
@@ -59,14 +59,14 @@ export interface DailyAccountBasis {
 }
 
 export interface DailyYesterdayItem {
-  kind: 'step' | 'logEntry'
+  kind: 'todo' | 'logEntry'
   time: string
   text: string
   comment?: string | null
 }
 
 export interface DailyYesterdayRow {
-  kind: 'task' | 'account'
+  kind: 'task' | 'account' | 'loose'
   id: number
   key: string | null
   title: string
@@ -78,7 +78,7 @@ export interface DailyYesterdayRow {
 export interface BuildYesterdayInput {
   date: IsoDate
   blocks: DailyYesterdayBlockBasis[]
-  steps: DailyYesterdayStepBasis[]
+  todos: DailyYesterdayTodoBasis[]
   logEntries: DailyYesterdayLogEntryBasis[]
   closedTasks: DailyTaskBasis[]
   tasks: DailyTaskBasis[]
@@ -96,7 +96,7 @@ interface YesterdayRowBuild {
 /**
  * "Gestern": one row per task (or per account for a work block booked directly on it) with any
  * activity that day, ordered by the first activity (block start or timestamp); within a row, done
- * steps and log entries in time order. `toDay` maps a timestamp to its Berlin calendar day.
+ * todos and log entries in time order. Done todos without a task form a last row. `toDay` maps a timestamp to its Berlin calendar day.
  */
 export function buildYesterday(input: BuildYesterdayInput, toDay: (timestamp: string) => IsoDate): DailyYesterdayRow[] {
   const rows = new Map<string, YesterdayRowBuild>()
@@ -119,10 +119,12 @@ export function buildYesterday(input: BuildYesterdayInput, toDay: (timestamp: st
     else if (block.accountId !== null) ensure('account', block.accountId, block.start)
   }
 
-  for (const step of input.steps) {
-    if (step.doneAt === null || toDay(step.doneAt) !== input.date) continue
-    const row = ensure('task', step.taskId, isoToBerlinMinutes(step.doneAt))
-    row.items.push({ kind: 'step', time: step.doneAt, text: step.text, comment: step.comment })
+  const looseItems: DailyYesterdayItem[] = []
+  for (const todo of input.todos) {
+    if (todo.doneAt === null || toDay(todo.doneAt) !== input.date) continue
+    const item: DailyYesterdayItem = { kind: 'todo', time: todo.doneAt, text: todo.text, comment: todo.comment }
+    if (todo.taskId === null) looseItems.push(item)
+    else ensure('task', todo.taskId, isoToBerlinMinutes(todo.doneAt)).items.push(item)
   }
 
   for (const entry of input.logEntries) {
@@ -139,7 +141,11 @@ export function buildYesterday(input: BuildYesterdayInput, toDay: (timestamp: st
   const taskById = new Map(input.tasks.map(t => [t.id, t]))
   const accountById = new Map(input.accounts.map(a => [a.id, a]))
 
-  return [...rows.values()]
+  const looseRows: DailyYesterdayRow[] = looseItems.length
+    ? [{ kind: 'loose', id: 0, key: null, title: 'Ohne Aufgabe', accountColor: '', closed: false, items: looseItems.sort((a, b) => a.time.localeCompare(b.time)) }]
+    : []
+
+  const assignedRows = [...rows.values()]
     .sort((a, b) => a.firstActivity - b.firstActivity)
     .flatMap((row): DailyYesterdayRow[] => {
       const items = [...row.items].sort((a, b) => a.time.localeCompare(b.time))
@@ -152,9 +158,10 @@ export function buildYesterday(input: BuildYesterdayInput, toDay: (timestamp: st
       const account = accountById.get(task.accountId)
       return [{ kind: 'task', id: task.id, key: task.key, title: task.title, accountColor: account?.color ?? '', closed: row.closed, items }]
     })
+  return [...assignedRows, ...looseRows]
 }
 
-/** Block view for "Heute → Plan" and "Offene Schritte" - same shape as `GET /api/blocks` rows. */
+/** Block view for "Heute → Plan" and "Offene Todos" - same shape as `GET /api/blocks` rows. */
 export interface DailyPlanBlockBasis {
   id: number
   start: number
@@ -183,51 +190,43 @@ export function buildTodayPlan(blocks: DailyPlanBlockBasis[]): DailyPlanRow[] {
     .map(b => ({ ...b, isCalendar: b.calendarKey !== null }))
 }
 
-export interface DailyOpenStepBasis {
-  id: number
-  taskId: number
-  text: string
-  doneAt: string | null
-}
-
-export interface DailyOpenStepsGroup {
+export interface DailyOpenTodosGroup<T = TodoBasis> {
   taskId: number
   taskKey: string | null
   taskTitle: string
-  steps: { id: number, text: string }[]
+  todos: T[]
   moreCount: number
 }
 
 /**
- * "Heute → Offene Schritte": open steps of every task with a work block today, tasks in plan
- * order, steps in stored order, at most `maxPerTask` per task plus the remaining count.
- * A task with a key is listed even without open steps.
+ * "Heute → Offene Todos": open todos of every task with a work block today, tasks in plan
+ * order, at most `maxPerTask` per task plus the remaining count.
+ * A task with a key is listed even without open todos.
  */
-export function openStepsByPlan(
-  input: { plan: Pick<DailyPlanRow, 'taskId' | 'taskKey' | 'taskTitle'>[], steps: DailyOpenStepBasis[] },
+export function openTodoGroups<T extends TodoBasis & { taskId: number | null }>(
+  input: { plan: Pick<DailyPlanRow, 'taskId' | 'taskKey' | 'taskTitle'>[], todos: T[], today: IsoDate },
   maxPerTask = 5,
-): DailyOpenStepsGroup[] {
-  const seen = new Set<number>()
-  const groups: DailyOpenStepsGroup[] = []
-  for (const block of input.plan) {
-    if (block.taskId === null || seen.has(block.taskId)) continue
-    seen.add(block.taskId)
-    const openSteps = input.steps.filter(s => s.taskId === block.taskId && s.doneAt === null)
-    if (!openSteps.length && !block.taskKey) continue
-    groups.push({
-      taskId: block.taskId,
+): DailyOpenTodosGroup<T>[] {
+  return openTodosByPlannedTask(plannedTaskIds(input.plan), input.todos, input.today).flatMap((group) => {
+    const block = input.plan.find(entry => entry.taskId === group.taskId)!
+    if (!group.todos.length && !block.taskKey) return []
+    return [{
+      taskId: group.taskId,
       taskKey: block.taskKey,
       taskTitle: block.taskTitle ?? '',
-      steps: openSteps.slice(0, maxPerTask).map(s => ({ id: s.id, text: s.text })),
-      moreCount: Math.max(0, openSteps.length - maxPerTask),
-    })
-  }
-  return groups
+      todos: group.todos.slice(0, maxPerTask),
+      moreCount: Math.max(0, group.todos.length - maxPerTask),
+    }]
+  })
 }
 
-/** "Heute → Erinnerungen & Warten auf": open todos that are due today or overdue, in display order. */
-export function dueTodos<T extends TodoBasis>(todos: T[], today: IsoDate): T[] {
-  return sortTodos(todos.filter(t => t.doneAt === null && isDue(t, today)), today)
+/**
+ * "Heute → Fällig & Warten auf": open items that are due today or overdue, in display order,
+ * without todos of a task that already has its own group above.
+ */
+export function dueTodos<T extends TodoBasis & { taskId?: number | null }>(todos: T[], today: IsoDate, groupedTaskIds: number[] = []): T[] {
+  return sortTodos(todos.filter(t => t.doneAt === null && isDue(t, today)
+    && !(t.kind === 'reminder' && t.taskId != null && groupedTaskIds.includes(t.taskId))), today)
 }
 
 /** '2026-12-21' -> 'Daily 21.12.' */
