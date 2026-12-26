@@ -1,6 +1,6 @@
 # Daybreak
 
-Personal work dashboard (plan and book time, hours balance, vacation, reminders, daily topics, notes). Single user, run locally or self-hosted via Docker. All code is English; only the UI is German.
+Personal work dashboard (plan and book time, hours balance, vacation, todos, waiting-for items, notes). Single user, run locally or self-hosted via Docker. All code is English; only the UI is German.
 
 ## Hard rules
 - No Kanban, no issue/ticket system or ticket integration, no export to the company system, no legal break-rule checks, no multi-user.
@@ -32,7 +32,7 @@ Nuxt 4 · shadcn-vue (Reka UI) · Tailwind v4 · Drizzle ORM + SQLite (`@libsql/
 
 ## Conventions
 
-1. **Language:** all code is English: identifiers, file and folder names, API paths, DB tables and columns, comments, tests, docs (`account`, `task`, `block`, `template`, `reminder`, `waitingFor`, `dailyTopic`, `note`, `target`, `actual`, `balance`, `bookingNotification` for the browser notifications, `assignment` for where a block is booked to). Only user-facing text is German: UI labels, toasts, `statusMessage` of errors, the quick-input syntax users type. The German domain terms (Konto, Aufgabe, Block, Vorlage, Merker, Warten auf, Daily-Thema, Notiz, Soll, Ist, Saldo) appear only in the UI.
+1. **Language:** all code is English: identifiers, file and folder names, API paths, DB tables and columns, comments, tests, docs (`account`, `task`, `block`, `template`, `reminder`, `waitingFor`, `dailyTopic`, `note`, `target`, `actual`, `balance`, `bookingNotification` for the browser notifications, `assignment` for where a block is booked to). Only user-facing text is German: UI labels, toasts, `statusMessage` of errors, the quick-input syntax users type. The German domain terms (Konto, Aufgabe, Block, Vorlage, Todo, Warten auf, Daily-Thema, Notiz, Soll, Ist, Saldo) appear only in the UI.
 2. **API routes:** one file per route under `server/api/<entity>/` with English plural paths: `index.get.ts`, `index.post.ts`, `[id].get.ts`, `[id].patch.ts`, `[id].delete.ts`; special actions as `<verb>.post.ts` or `[id]/<verb>.post.ts`. Sub-routes go into the folder next to `index.get.ts`, never as `<entity>.get.ts` + `<entity>/`.
 3. **Validation:** every input validated with zod at the route: `readValidatedBody(event, schema.parse)`, `getValidatedQuery(event, schema.parse)`, the ID via the shared route-ID helper. Entity schemas (`<entity>Fields`, `create<Entity>Schema`, PATCH with `.partial()`) live in the entity's util `server/utils/<entity>.ts`; route-only schemas inline as `const schema`. Dates as `YYYY-MM-DD` strings, times as minutes since midnight on the 15-minute grid, through the shared date/time schemas.
 4. **Errors:** only `throw createError({ statusCode, statusMessage: '<German message>' })`; 404 via the not-found helper, UNIQUE violation → 409 via the unique-error helper. Codes: 400 invalid by business rule, 404, 409 conflict.

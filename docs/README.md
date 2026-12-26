@@ -1,6 +1,6 @@
 # Daybreak – Documentation
 
-Personal work dashboard: plan and book time, hours balance, vacation, reminders, waiting-for items, notes. The UI is in German; the German UI labels are quoted in this documentation where you will see them in the app.
+Personal work dashboard: plan and book time, hours balance, vacation, todos, waiting-for items, notes. The UI is in German; the German UI labels are quoted in this documentation where you will see them in the app.
 Architecture in [`ARCHITECTURE.md`](ARCHITECTURE.md), overview in [`SPEC.md`](SPEC.md), working rules in [`CLAUDE.md`](../CLAUDE.md).
 This documents what was **actually** built per phase – including decisions and deviations from the plan.
 
@@ -33,7 +33,7 @@ More commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm d
 | Woche | `/week` (`?week=<date>`) |
 | Übersicht | `/overview` (`?mode=week\|month\|custom\|month-closing`, `?date`, `?from`, `?to`) |
 | Kalender | `/calendar` (`?year`) |
-| Merker | `/todos` |
+| Todos | `/todos` |
 | Notizen | `/notes` (`?id`, `?tag`) |
 | Konten & Aufgaben | `/accounts` (`?accountId`), task detail `/tasks/:id` |
 | Einstellungen | `/settings` (vacation entitlement: `#vacation`) |
@@ -42,10 +42,10 @@ More commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm d
 
 | Action | How |
 |---|---|
-| Command palette (book, reminders, search, navigate) | `Ctrl+K` / `⌘K` |
+| Command palette (book, todos, search, navigate) | `Ctrl+K` / `⌘K` |
 | Book time | `2h PROJ-123 Review`, `9:00-10:30 mtg`, `p 30m` |
 | Plan time | `plan 3h PROJ-123 morgen` |
-| Reminder / waiting for | `t …`, `w Tim: … bis fr` |
+| Todo / waiting for | `t …`, `w Tim: … bis fr` |
 | New note | `n Titel` |
 | Create a block | drag on the timeline |
 | Zoom / move the timeline | `Ctrl`+mouse wheel / `Shift`+mouse wheel or middle mouse button |

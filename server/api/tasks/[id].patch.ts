@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { task, block, account, template, calendarSeriesAssignment } from '../../db/schema'
+import { task, block, account, template, calendarSeriesAssignment, todo } from '../../db/schema'
 import { db } from '../../db/client'
 
 const schema = taskFields.partial()
@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
       // When moving to another account, blocks (and templates) move along
       if (data.accountId !== undefined && data.accountId !== previous.accountId) {
         await tx.update(block).set({ accountId: data.accountId }).where(eq(block.taskId, id))
+        await tx.update(todo).set({ accountId: data.accountId }).where(eq(todo.taskId, id))
         await tx.update(template).set({ accountId: data.accountId }).where(eq(template.taskId, id))
         await tx.update(calendarSeriesAssignment).set({ accountId: data.accountId }).where(eq(calendarSeriesAssignment.taskId, id))
       }

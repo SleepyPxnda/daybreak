@@ -1,6 +1,6 @@
 import { getTableColumns, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { task, block, taskStep } from '../db/schema'
+import { task, block, todo } from '../db/schema'
 
 /** Fields without defaults - basis for PATCH. */
 export const taskFields = z.object({
@@ -22,6 +22,6 @@ export const taskWithSums = {
   ...getTableColumns(task),
   bookedMin: sql<number>`coalesce(sum(case when ${block.kind} = 'work' and ${block.status} = 'booked' then ${block.end} - ${block.start} end), 0)`,
   plannedMin: sql<number>`coalesce(sum(case when ${block.kind} = 'work' and ${block.status} = 'planned' then ${block.end} - ${block.start} end), 0)`,
-  stepsDone: sql<number>`(select count(*) from ${taskStep} where ${taskStep.taskId} = ${task.id} and ${taskStep.doneAt} is not null)`,
-  stepsTotal: sql<number>`(select count(*) from ${taskStep} where ${taskStep.taskId} = ${task.id})`,
+  todosDone: sql<number>`(select count(*) from ${todo} where ${todo.taskId} = ${task.id} and ${todo.kind} = 'reminder' and ${todo.doneAt} is not null)`,
+  todosTotal: sql<number>`(select count(*) from ${todo} where ${todo.taskId} = ${task.id} and ${todo.kind} = 'reminder')`,
 }

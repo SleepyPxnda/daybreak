@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Adding steps is easier: the "Schritte" cards on the task page and "Heute" have a bordered field with a "Hinzufügen" button at the top, and "Offene Schritte" on the "Daily" page is grouped by task with a "Schritt" button for each.
+- Task steps and "Merker" are now one kind of entry, "Todos": "Heute" has a single "Todos" card grouped by task with an add field and task select, `t`/`tl` accept a task key, the task page, `/todos` and "Daily" work on the same todos, and each task's add field sits at the top. A database migration turns every existing step into a todo, so make a backup before updating.
 
 ## v1.11.0 · 2026-12-21
 

@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import type { BlockKind } from './blocks'
 import type { TargetSettings } from './target'
 import { dayInfo } from './target'
 import type { IsoDate } from './time'
@@ -6,7 +8,7 @@ import { addDays, daysBetween, toIsoDate } from './time'
 export type TodoKind = 'reminder' | 'waiting_for'
 
 export const TODO_KINDS: { kind: TodoKind, title: string, singular: string }[] = [
-  { kind: 'reminder', title: 'Merker', singular: 'Merker' },
+  { kind: 'reminder', title: 'Todos', singular: 'Todo' },
   { kind: 'waiting_for', title: 'Warten auf', singular: 'Warten auf' },
 ]
 
@@ -16,6 +18,12 @@ export const LONG_TERM_LEAD_DAYS = 7
 
 /** Default interval for "followed up" */
 export const FOLLOW_UP_WORKDAYS = 3
+
+export const TODO_TEXT_MAX_LENGTH = 1000
+
+export const todoCommentSchema = z.string().trim().max(280).nullable().transform(value => value || null)
+
+export const TASK_GROUP_LIMIT = 6
 
 export interface TodoBasis {
   id: number
@@ -83,4 +91,86 @@ export function sortTodos<T extends TodoBasis>(todos: T[], today: IsoDate): T[] 
     }
     return a.sortOrder - b.sortOrder || a.id - b.id
   })
+}
+
+export interface CurrentTaskBlock {
+  start: number
+  end: number
+  kind: BlockKind
+  taskId: number | null
+}
+
+export function currentTaskId(blocks: CurrentTaskBlock[], nowMinute: number): number | null {
+  const workBlocks = blocks.filter((b): b is CurrentTaskBlock & { taskId: number } => b.kind === 'work' && b.taskId !== null)
+  const containing = workBlocks.find(b => b.start <= nowMinute && nowMinute < b.end)
+  if (containing) return containing.taskId
+
+  const ended = workBlocks.filter(b => b.end <= nowMinute)
+  if (!ended.length) return null
+  return ended.reduce((latest, b) => (b.end > latest.end ? b : latest)).taskId
+}
+
+export interface GroupableTodo extends TodoBasis {
+  taskId: number | null
+}
+
+export function isOpenTaskTodo<T extends GroupableTodo>(todo: T): boolean {
+  return todo.kind === 'reminder' && todo.doneAt == null && todo.taskId !== null
+}
+
+export function plannedTaskIds(plan: { taskId: number | null }[]): number[] {
+  return [...new Set(plan.flatMap(block => (block.taskId === null ? [] : [block.taskId])))]
+}
+
+export function openTodosByPlannedTask<T extends GroupableTodo>(taskIds: number[], todos: T[], today: IsoDate): { taskId: number, todos: T[] }[] {
+  return taskIds.map(taskId => ({
+    taskId,
+    todos: sortTodos(todos.filter(todo => isOpenTaskTodo(todo) && todo.taskId === taskId && effectiveHorizon(todo, today) !== 'long'), today),
+  }))
+}
+
+export interface TaskTodoGroup<T> {
+  taskId: number
+  current: boolean
+  todos: T[]
+  moreCount: number
+}
+
+export interface TodayTodoGroups<T> {
+  groups: TaskTodoGroup<T>[]
+  loose: T[]
+  looseLongCount: number
+}
+
+export function groupTodosForToday<T extends GroupableTodo>(input: {
+  todos: T[]
+  blocks: CurrentTaskBlock[]
+  currentTaskId: number | null
+  today: IsoDate
+}): TodayTodoGroups<T> {
+  const { todos, blocks, today } = input
+  const planned = plannedTaskIds(blocks.filter(block => block.kind === 'work').sort((a, b) => a.start - b.start))
+  const leading = input.currentTaskId === null ? planned : [...new Set([input.currentTaskId, ...planned])]
+  const dueElsewhere = sortTodos(todos.filter(todo => isOpenTaskTodo(todo) && !leading.includes(todo.taskId!) && isDue(todo, today)), today)
+
+  const toGroup = (taskId: number, taskTodos: T[]): TaskTodoGroup<T> => ({
+    taskId,
+    current: taskId === input.currentTaskId,
+    todos: taskTodos.slice(0, TASK_GROUP_LIMIT),
+    moreCount: Math.max(0, taskTodos.length - TASK_GROUP_LIMIT),
+  })
+
+  const groups = [
+    ...openTodosByPlannedTask(leading, todos, today)
+      .filter(group => group.taskId === input.currentTaskId || group.todos.length)
+      .map(group => toGroup(group.taskId, group.todos)),
+    ...[...new Set(dueElsewhere.map(todo => todo.taskId!))].map(taskId => toGroup(taskId, dueElsewhere.filter(todo => todo.taskId === taskId))),
+  ]
+
+  const loose = sortTodos(todos.filter(todo => todo.kind === 'reminder' && todo.doneAt == null && todo.taskId === null), today)
+  return {
+    groups,
+    loose: loose.filter(todo => effectiveHorizon(todo, today) !== 'long'),
+    looseLongCount: loose.filter(todo => effectiveHorizon(todo, today) === 'long').length,
+  }
 }

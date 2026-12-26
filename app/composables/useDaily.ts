@@ -1,11 +1,11 @@
-import type { DailyOpenStepsGroup, DailyPlanRow, DailyUpcomingDay, DailyYesterdayRow } from '#shared/utils/daily'
+import type { DailyOpenTodosGroup, DailyPlanRow, DailyUpcomingDay, DailyYesterdayRow } from '#shared/utils/daily'
 import type { TodoRow } from './useTodos'
 
 export interface DailyResponse {
   today: string
   yesterday: { date: string, rows: DailyYesterdayRow[] } | null
   plan: DailyPlanRow[]
-  openSteps: DailyOpenStepsGroup[]
+  openTaskTodos: DailyOpenTodosGroup<TodoRow>[]
   todos: TodoRow[]
   upcoming: DailyUpcomingDay<TodoRow>[]
   note: { id: number, title: string, content: string, updatedAt: string } | null
