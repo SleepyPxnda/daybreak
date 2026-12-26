@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Adding steps is easier: the "Schritte" cards on the task page and "Heute" have a bordered field with a "Hinzufügen" button at the top, and "Offene Schritte" on the "Daily" page is grouped by task with a "Schritt" button for each.
+
 ## v1.11.0 · 2026-12-21
 
 - The "Daily" page now has a "Kommende Tage" strip showing the next 7 workdays: a tile per day with holidays, absences, the number of calendar meetings and due reminders or waiting-for items, and a popover with the day's meetings, due items and a link to open that day.

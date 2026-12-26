@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
-import { GripVertical, MoreHorizontal, Plus, Trash2 } from '@lucide/vue'
+import { GripVertical, MoreHorizontal, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { TaskStepRow } from '~/composables/useTaskSteps'
+import StepAddField from './StepAddField.vue'
 import StepDonePopover from './StepDonePopover.vue'
 
 const props = defineProps<{ taskId: number, steps: TaskStepRow[] }>()
@@ -98,14 +99,6 @@ async function saveEdit(step: TaskStepRow) {
   editing.value = null
 }
 
-const newText = ref('')
-async function add() {
-  const text = newText.value.trim()
-  if (!text) return
-  const ok = await runAction(() => api(`/api/tasks/${props.taskId}/steps`, { method: 'POST', body: { text } }), STEP_KEYS)
-  if (ok) newText.value = ''
-}
-
 async function remove(step: TaskStepRow) {
   const order = list.value.map(s => s.id)
   const ok = await runAction(() => api(`/api/steps/${step.id}`, { method: 'DELETE' }), STEP_KEYS)
@@ -132,6 +125,7 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
     <CardHeader>
       <CardTitle>Schritte</CardTitle>
     </CardHeader>
+    <StepAddField :key="taskId" :task-id="taskId" class="border-b px-4 py-2.5" />
     <div class="grid grid-cols-1">
       <p v-if="!list.length" class="border-b px-4 py-2.5 text-sm text-muted-foreground last:border-b-0">
         Noch keine Schritte.
@@ -207,15 +201,5 @@ const doneAtText = (step: TaskStepRow) => format(new Date(step.doneAt!), 'd.M. H
         </DropdownMenu>
       </div>
     </div>
-    <form class="flex h-11 items-center gap-2 border-t px-4 focus-within:bg-raised" @submit.prevent="add">
-      <Plus class="size-3.5 shrink-0 text-muted-foreground" />
-      <input
-        v-model="newText"
-        maxlength="200"
-        placeholder="Schritt hinzufügen …"
-        aria-label="Schritt hinzufügen"
-        class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-      >
-    </form>
   </Card>
 </template>
