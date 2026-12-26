@@ -3,20 +3,21 @@ import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { ArrowLeft, CheckCircle2, Circle, CircleCheck, CircleDot, Pencil, RotateCcw, Trash2 } from '@lucide/vue'
 import TaskNotes from '~/components/notes/TaskNotes.vue'
-import TaskSteps from '~/components/tasks/TaskSteps.vue'
+import TaskTodos from '~/components/tasks/TaskTodos.vue'
 import TaskTimeline from '~/components/tasks/TaskTimeline.vue'
-import { TODO_KINDS } from '#shared/utils/todos'
+import TodoList from '~/components/todos/TodoList.vue'
 
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
 
 const { data: task, error } = await useFetch(() => `/api/tasks/${id.value}`, { key: 'task-detail' })
-// Linked reminders (open entries of all kinds referring to this task)
-const { data: todos } = useFetch('/api/todos', { key: 'task-todos', query: { taskId: id }, default: () => [] })
+const { data: todos } = useTaskTodos(id)
+const taskTodos = computed(() => todos.value.filter(t => t.kind === 'reminder'))
+const waitingFor = computed(() => todos.value.filter(t => t.kind === 'waiting_for'))
+const openWaitingFor = computed(() => sortTodos(waitingFor.value.filter(t => t.doneAt === null), today()))
 const { data: notes } = useFetch('/api/notes', { key: 'task-notes', query: { taskId: id, includeContent: '1' }, default: () => [] })
 // Other notes whose text references this task's key
 const { data: mentioningNotes } = useFetch('/api/notes', { key: 'task-note-mentions', query: { mentionsTaskId: id, includeContent: '1' }, default: () => [] })
-const { data: steps } = useTaskSteps(id)
 const { data: timelineDays } = useTaskTimeline(id)
 
 useHead({ title: () => `${task.value?.key ? `${task.value.key} ` : ''}${task.value?.title ?? 'Aufgabe'} · daybreak` })
@@ -24,10 +25,17 @@ useHead({ title: () => `${task.value?.key ? `${task.value.key} ` : ''}${task.val
 const edit = ref(false)
 const deleteQuestion = ref(false)
 const closeQuestion = ref(false)
-const openStepsCount = computed(() => steps.value.filter(s => s.doneAt === null).length)
-const openStepsQuestion = computed(() => (openStepsCount.value === 1
-  ? '1 Schritt ist noch offen. Trotzdem abschließen?'
-  : `${openStepsCount.value} Schritte sind noch offen. Trotzdem abschließen?`))
+const openTodosCount = computed(() => taskTodos.value.filter(t => t.doneAt === null).length)
+const openTodosQuestion = computed(() => (openTodosCount.value === 1
+  ? '1 Todo ist noch offen. Trotzdem abschließen?'
+  : `${openTodosCount.value} Todos sind noch offen. Trotzdem abschließen?`))
+
+const deletedAlong = computed(() => {
+  const parts = []
+  if (taskTodos.value.length) parts.push(taskTodos.value.length === 1 ? '1 Todo' : `${taskTodos.value.length} Todos`)
+  if (waitingFor.value.length) parts.push(waitingFor.value.length === 1 ? '1 „Warten auf“-Eintrag' : `${waitingFor.value.length} „Warten auf“-Einträge`)
+  return parts.length ? `Mitgelöscht: ${parts.join(' und ')}.` : ''
+})
 
 const days = computed(() => {
   const groups = new Map<string, NonNullable<typeof task.value>['blocks']>()
@@ -58,7 +66,7 @@ const statusDisplay = computed(() => {
 })
 
 async function statusToggle() {
-  if (task.value?.status === 'open' && openStepsCount.value > 0) {
+  if (task.value?.status === 'open' && openTodosCount.value > 0) {
     closeQuestion.value = true
     return
   }
@@ -71,7 +79,7 @@ async function closeOrReopen() {
 }
 
 async function remove() {
-  const ok = await runAction(() => api(`/api/tasks/${id.value}`, { method: 'DELETE' }), MASTER_DATA_KEYS)
+  const ok = await runAction(() => api(`/api/tasks/${id.value}`, { method: 'DELETE' }), [...MASTER_DATA_KEYS, ...TODO_LIST_KEYS])
   if (ok) await navigateTo(`/accounts?accountId=${task.value?.accountId}`)
 }
 
@@ -159,30 +167,20 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
       </div>
     </div>
 
-    <TaskSteps :task-id="task.id" :steps="steps" />
+    <TaskTodos :task-id="task.id" :todos="taskTodos" />
 
     <TaskTimeline :task-id="task.id" :days="timelineDays" />
 
     <TaskNotes :task-id="task.id" :task-title="task.title" :notes="notes" :mentioning-notes="mentioningNotes" />
 
-    <Card v-if="todos.length" class="gap-0 py-0">
+    <Card v-if="openWaitingFor.length" class="gap-0 py-0">
       <CardHeader>
         <CardTitle class="flex items-center justify-between gap-2">
-          Merker
-          <span class="font-mono text-xs font-normal text-muted-foreground">{{ todos.length }}</span>
+          Warten auf
+          <span class="font-mono text-xs font-normal text-muted-foreground">{{ openWaitingFor.length }}</span>
         </CardTitle>
       </CardHeader>
-      <NuxtLink
-        v-for="t in todos"
-        :key="t.id"
-        to="/todos"
-        class="flex min-h-10 items-center gap-2.5 border-b px-4 py-1.5 text-sm last:border-b-0 hover:bg-raised"
-      >
-        <span class="inline-flex h-[22px] w-24 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
-          {{ TODO_KINDS.find(a => a.kind === t.kind)?.singular }}
-        </span>
-        <span class="min-w-0 wrap-anywhere"><span v-if="t.person" class="text-muted-foreground">{{ t.person }}: </span>{{ t.text }}</span>
-      </NuxtLink>
+      <TodoList kind="waiting_for" :todos="openWaitingFor" compact />
     </Card>
 
     <Card class="gap-0 py-0">
@@ -214,7 +212,7 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Aufgabe löschen?</AlertDialogTitle>
-          <AlertDialogDescription>„{{ task.title }}“ hat keine Blöcke und wird endgültig gelöscht.<template v-if="notes.length"> Verknüpfte Notizen bleiben am Konto erhalten.</template></AlertDialogDescription>
+          <AlertDialogDescription>„{{ task.title }}“ hat keine Blöcke und wird endgültig gelöscht.<template v-if="notes.length"> Verknüpfte Notizen bleiben am Konto erhalten.</template> {{ deletedAlong }}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Abbrechen</AlertDialogCancel>
@@ -227,8 +225,8 @@ const formatDay = (date: string) => format(toDate(date), 'EEEE, d. MMMM yyyy', {
     <AlertDialog v-model:open="closeQuestion">
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{{ openStepsQuestion }}</AlertDialogTitle>
-          <AlertDialogDescription>Die Schritte bleiben unverändert.</AlertDialogDescription>
+          <AlertDialogTitle>{{ openTodosQuestion }}</AlertDialogTitle>
+          <AlertDialogDescription>Die Todos bleiben unverändert.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Abbrechen</AlertDialogCancel>

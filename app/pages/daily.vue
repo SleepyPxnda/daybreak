@@ -31,7 +31,7 @@ watch(todayDate, () => refreshNuxtData(DAILY_KEYS))
 
     <div v-if="data" class="grid gap-6 lg:grid-cols-2">
       <DailyYesterday :date="data.yesterday?.date ?? null" :rows="data.yesterday?.rows ?? []" />
-      <DailyToday :plan="data.plan" :open-steps="data.openSteps" :todos="data.todos" />
+      <DailyToday :plan="data.plan" :open-task-todos="data.openTaskTodos" :todos="data.todos" />
     </div>
 
     <DailyUpcoming v-if="data" :days="data.upcoming" />

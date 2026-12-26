@@ -10,8 +10,8 @@ import QuickInput from '~/components/quick-input/QuickInput.vue'
 import DaySetting from '~/components/widgets/DaySetting.vue'
 import WorkLocationToggle from '~/components/widgets/WorkLocationToggle.vue'
 import TasksInProgress from '~/components/widgets/TasksInProgress.vue'
-import CurrentTaskSteps from '~/components/widgets/CurrentTaskSteps.vue'
-import TodoColumn from '~/components/widgets/TodoColumn.vue'
+import TodoCard from '~/components/widgets/TodoCard.vue'
+import WaitingForCard from '~/components/widgets/WaitingForCard.vue'
 import PinnedNotes from '~/components/widgets/PinnedNotes.vue'
 import NextVacation from '~/components/widgets/NextVacation.vue'
 
@@ -176,14 +176,16 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
       </Button>
     </QuickInput>
 
-    <!-- Cards below the timeline: tasks in progress, reminders, follow-ups -->
-    <section class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] items-start gap-6">
-      <CurrentTaskSteps :date="date" :blocks="blocks" />
-      <TasksInProgress :date="date" />
-      <TodoColumn />
-      <PinnedNotes />
-      <NextVacation presentation="karte" />
-    </section>
+    <!-- Cards below the timeline: todos, tasks in progress, follow-ups -->
+    <div class="@container">
+      <section class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] items-start gap-6">
+        <TodoCard class="@[544px]:col-span-2" />
+        <TasksInProgress :date="date" />
+        <WaitingForCard />
+        <PinnedNotes />
+        <NextVacation presentation="karte" />
+      </section>
+    </div>
 
     <BlockDialog v-model:open="blockDialog" :block="editedBlock" :draft="draft" />
     <TemplateDialog v-model:open="templateDialog" :template="templateDraft" />
