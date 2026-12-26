@@ -19,7 +19,6 @@ export const todoFields = z.object({
 })
 
 export const todoCreateSchema = todoFields.partial().required({ kind: true, text: true }).extend({
-  /** Both only used to restore a deleted todo */
   doneAt: pastTimestampSchema.optional(),
   createdAt: pastTimestampSchema.optional(),
 })

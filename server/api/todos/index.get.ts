@@ -19,12 +19,10 @@ export default defineEventHandler(async (event) => {
   if (query.kind) filter.push(eq(todo.kind, query.kind))
   if (query.taskId) filter.push(eq(todo.taskId, query.taskId))
 
-  const rows = db.select(todoWithReference)
+  return db.select(todoWithReference)
     .from(todo)
     .leftJoin(task, eq(task.id, todo.taskId))
     .leftJoin(account, eq(account.id, todo.accountId))
     .where(and(...filter))
     .orderBy(...(query.status === 'done' ? [desc(todo.doneAt)] : [asc(todo.sortOrder), asc(todo.id)]))
-
-  return query.status === 'open' ? rows.limit(500) : rows
 })

@@ -283,7 +283,7 @@ describe('parseQuickInput - filters and errors', () => {
   })
 })
 
-describe('parseQuickInput - log entry and step', () => {
+describe('parseQuickInput - log entry and task todo', () => {
   const withCurrent = { ...ctx, currentTaskId: 10 }
 
   it('l/s with an exact key (also a closed task)', () => {

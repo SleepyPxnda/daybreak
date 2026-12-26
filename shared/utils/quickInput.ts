@@ -60,7 +60,6 @@ export interface QuickInputTodo {
   todoKind: TodoKind
   horizon?: TodoHorizon
   text: string
-  /** Reminder only: task the todo belongs to */
   taskId?: number
   /** Waiting-for only: text before the first ":" */
   person?: string
@@ -121,7 +120,6 @@ const TODO_PREFIXES: Record<string, { kind: TodoKind, horizon?: TodoHorizon }> =
   w: { kind: 'waiting_for' },
 }
 
-/** `s [key] text` - near todo on the given or current task. */
 function parseTaskTodo(words: string[], ctx: QuickInputContext): QuickInputTodo | { type: 'error', message: string } {
   const [first, ...after] = words
   const perKey = matchTaskKey(first, ctx.tasks)

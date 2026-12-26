@@ -9,6 +9,7 @@ const emit = defineEmits<{ edit: [todo: TodoRow] }>()
 
 const todayDate = useToday()
 const due = computed(() => isDue(props.todo, todayDate.value))
+const accountName = computed(() => (props.todo.taskId === null ? props.todo.accountName : null))
 
 function dragStart(e: DragEvent) {
   if (!e.dataTransfer) return
@@ -32,8 +33,12 @@ function dragStart(e: DragEvent) {
         {{ todo.text }}
         <span v-if="todo.horizon === 'long'" class="ml-1.5 text-xs text-muted-foreground">langfristig</span>
       </div>
-      <div v-if="todo.dueDate" class="mt-0.5 text-xs" :class="due ? 'font-medium text-warning' : 'text-muted-foreground'">
-        {{ cutoffDateText(todo, todayDate) }}
+      <div v-if="todo.dueDate || accountName" class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+        <span v-if="todo.dueDate" :class="{ 'font-medium text-warning': due }">{{ cutoffDateText(todo, todayDate) }}</span>
+        <span v-if="accountName" class="inline-flex max-w-full min-w-0 items-center gap-1.5" :title="accountName">
+          <span class="size-2 shrink-0 rounded-full" :class="accountColorClasses(todo.accountColor).dot" />
+          <span class="truncate">{{ accountName }}</span>
+        </span>
       </div>
     </button>
     <Button
