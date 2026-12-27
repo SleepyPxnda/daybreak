@@ -31,7 +31,7 @@ export const entryCreateSchema = entryFields.partial().required({ text: true }).
   createdAt: pastTimestampSchema.optional(),
 })
 
-export const entryPatchSchema = entryFields.partial()
+export const entryPatchSchema = entryFields.partial().refine(values => Object.keys(values).length > 0, 'Keine Änderung angegeben')
 
 export interface EntryView {
   id: number

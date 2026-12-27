@@ -241,7 +241,6 @@ describe('parseQuickInput - entry with a category', () => {
   it('rejects text over 280 characters', () => {
     expect(parse(`ng ${'a'.repeat(281)}`)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 280 Zeichen)' })
   })
-
 })
 
 describe('parseQuickInput - filters and errors', () => {

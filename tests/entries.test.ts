@@ -24,9 +24,10 @@ describe('entryCreateSchema', () => {
 })
 
 describe('entryPatchSchema', () => {
-  it('changes single fields and rejects an empty text', () => {
+  it('changes single fields and rejects an empty text or an empty change', () => {
     expect(entryPatchSchema.parse({ category: null })).toEqual({ category: null })
     expect(() => entryPatchSchema.parse({ text: '' })).toThrow()
+    expect(() => entryPatchSchema.parse({})).toThrow()
   })
 })
 

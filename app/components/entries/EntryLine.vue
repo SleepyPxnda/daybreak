@@ -12,8 +12,8 @@ defineProps<{ entry: EntryView }>()
     <EntryCategoryIcon :category="entry.category" class="mt-0.5" />
     <span class="min-w-0 flex-1 wrap-anywhere">
       {{ entry.text }}
-      <NuxtLink v-if="entry.taskId !== null" :to="`/tasks/${entry.taskId}`" class="ml-1.5 inline-block max-w-full align-baseline hover:underline">
-        <TaskKey v-if="entry.taskKey" :value="entry.taskKey" :color="entry.accountColor" />
+      <NuxtLink v-if="entry.taskId !== null" :to="`/tasks/${entry.taskId}`" class="ml-1.5 inline-block max-w-full align-top hover:underline">
+        <TaskKey v-if="entry.taskKey" class="align-top" :value="entry.taskKey" :color="entry.accountColor" />
         <span v-else class="block truncate text-[13px] text-muted-foreground">{{ entry.taskTitle }}</span>
       </NuxtLink>
     </span>
