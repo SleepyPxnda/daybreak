@@ -59,7 +59,7 @@ async function remove() {
       <DialogHeader>
         <DialogTitle>Eintrag bearbeiten</DialogTitle>
         <DialogDescription class="sr-only">
-          Merker oder Warten auf bearbeiten
+          Todo oder Warten auf bearbeiten
         </DialogDescription>
       </DialogHeader>
       <form class="grid gap-4" @submit.prevent="save">

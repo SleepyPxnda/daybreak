@@ -75,7 +75,7 @@ const PAGES = [
   { title: 'Woche', to: '/week', icon: CalendarRange },
   { title: 'Übersicht', to: '/overview', icon: BarChart3 },
   { title: 'Kalender', to: '/calendar', icon: CalendarDays },
-  { title: 'Merker', to: '/todos', icon: ListTodo },
+  { title: 'Todos', to: '/todos', icon: ListTodo },
   { title: 'Notizen', to: '/notes', icon: NotebookPen },
   { title: 'Konten & Aufgaben', to: '/accounts', icon: FolderKanban },
   { title: 'Einstellungen', to: '/settings', icon: Settings },
@@ -99,7 +99,7 @@ async function runAndClose(selected?: Parameters<typeof run>[0]) {
 }
 
 /**
- * Enter always runs an unambiguous action (booking/reminder ...) directly, regardless of which
+ * Enter always runs an unambiguous action (booking/todo ...) directly, regardless of which
  * entry is currently highlighted (e.g. after pasting with Ctrl+V). For candidates/search the list navigates.
  */
 function interceptEnter(e: KeyboardEvent) {
@@ -113,7 +113,7 @@ function interceptEnter(e: KeyboardEvent) {
 </script>
 
 <template>
-  <CommandDialog v-model:open="open" title="Befehlspalette" description="Buchen, Merker erfassen, suchen und navigieren">
+  <CommandDialog v-model:open="open" title="Befehlspalette" description="Buchen, Todos erfassen, suchen und navigieren">
     <div class="p-1 pb-0" @keydown.enter.capture="interceptEnter">
       <div class="flex h-9 items-center gap-2 rounded-md border border-input bg-raised px-2.5">
         <Search class="size-4 shrink-0 text-muted-foreground" />
@@ -121,7 +121,7 @@ function interceptEnter(e: KeyboardEvent) {
           v-model="text"
           auto-focus
           :disabled="running"
-          placeholder="t Merker · tl Langzeit-Merker · w Tim: PR-Review · n Notiz · 2h Aufgabe · suchen …"
+          placeholder="t Todo · tl Langzeit-Todo · w Tim: PR-Review · n Notiz · 2h Aufgabe · suchen …"
           class="w-full bg-transparent font-mono text-sm outline-hidden placeholder:text-muted-foreground"
         />
       </div>
@@ -170,7 +170,7 @@ function interceptEnter(e: KeyboardEvent) {
             <span class="truncate">{{ note.title }}</span>
           </CommandItem>
         </CommandGroup>
-        <CommandGroup v-if="hit.todos.length" heading="Merker">
+        <CommandGroup v-if="hit.todos.length" heading="Todos">
           <CommandItem v-for="t in hit.todos" :key="`todo-${t.id}`" :value="`todo-${t.id}`" @select="openPage('/todos')">
             <component :is="TODO_ICONS[t.kind]" />
             <span v-if="t.person" class="text-muted-foreground">{{ t.person }}:</span>

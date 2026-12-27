@@ -201,17 +201,13 @@ await insert('task_log_entry', [
   { task_id: 2, text: 'Mit Jana geklärt: alte Route bleibt bis Januar aktiv', created_at: iso(today, 560) },
 ])
 
-// --- Task steps done on the last working day (for /daily "Gestern") ---
-await insert('task_step', [
-  { task_id: 2, text: 'Callback-Route bauen', sort_order: 0, done_at: iso(yesterday, 600), comment: 'läuft lokal gegen den Test-IdP', created_at: iso(addDays(yesterday, -1)) },
-  { task_id: 2, text: 'Rollen aus Claims mappen', sort_order: 1, done_at: null, comment: null, created_at: iso(yesterday) },
-  { task_id: 2, text: 'Alten Login entfernen', sort_order: 2, done_at: null, comment: null, created_at: iso(yesterday) },
-  { task_id: 3, text: 'Cache für pnpm-Store', sort_order: 0, done_at: iso(yesterday, 660), comment: 'Build von 6 auf 2 Minuten', created_at: iso(addDays(yesterday, -1)) },
-  { task_id: 3, text: 'Staging-Runner umziehen', sort_order: 1, done_at: null, comment: null, created_at: iso(yesterday) },
-])
-
 // --- Todos ---
 await insert('todo', [
+  { kind: 'reminder', text: 'Callback-Route bauen', task_id: 2, sort_order: 0, done_at: iso(yesterday, 600), comment: 'läuft lokal gegen den Test-IdP', created_at: iso(addDays(yesterday, -1)) },
+  { kind: 'reminder', text: 'Rollen aus Claims mappen', task_id: 2, sort_order: 1, created_at: iso(yesterday) },
+  { kind: 'reminder', text: 'Alten Login entfernen', task_id: 2, sort_order: 2, created_at: iso(yesterday) },
+  { kind: 'reminder', text: 'Cache für pnpm-Store', task_id: 3, sort_order: 0, done_at: iso(yesterday, 660), comment: 'Build von 6 auf 2 Minuten', created_at: iso(addDays(yesterday, -1)) },
+  { kind: 'reminder', text: 'Staging-Runner umziehen', task_id: 3, sort_order: 1, created_at: iso(yesterday) },
   { kind: 'reminder', text: 'Reisekosten September einreichen', due_date: addDays(today, -2), sort_order: 0 },
   { kind: 'reminder', text: 'Zertifikat für Staging erneuern', due_date: today, task_id: 3, sort_order: 1 },
   { kind: 'reminder', text: 'Feedbackgespräch vorbereiten', due_date: addDays(today, 5), sort_order: 2 },
@@ -228,7 +224,7 @@ await insert('todo', [
   { kind: 'waiting_for', text: 'Freigabe Rechnungslayout', person: 'Fachbereich Finanzen', follow_up_date: addDays(today, -1), task_id: 6, sort_order: 0 },
   { kind: 'waiting_for', text: 'SSO-Zugangsdaten Testumgebung', person: 'IT-Betrieb', follow_up_date: addDays(today, 3), account_id: K.kp, sort_order: 1 },
   { kind: 'waiting_for', text: 'Budget für Rust-Schulung', person: 'Teamleitung', follow_up_date: addDays(today, 10), task_id: 8, sort_order: 2 },
-].map(t => ({ horizon: t.kind === 'reminder' ? 'near' : null, person: null, follow_up_date: null, task_id: null, account_id: null, due_date: null, done_at: null, created_at: iso(addDays(today, -7)), ...t })))
+].map(t => ({ horizon: t.kind === 'reminder' ? 'near' : null, person: null, follow_up_date: null, task_id: null, due_date: null, done_at: null, comment: null, created_at: iso(addDays(today, -7)), ...t, account_id: t.task_id ? tasks[t.task_id - 1].account_id : t.account_id ?? null })))
 
 // --- Notes ---
 await insert('note', [

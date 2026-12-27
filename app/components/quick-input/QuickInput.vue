@@ -70,7 +70,7 @@ function escape() {
             <Input
               id="quick-input"
               v-model="text"
-              placeholder="2h PROJ-123 Review · 9:00-10:30 mtg · p 30m · t Merker · tl Langzeit-Merker · w Tim: PR-Review bis fr"
+              placeholder="2h PROJ-123 Review · 9:00-10:30 mtg · p 30m · t Todo · tl Langzeit-Todo · w Tim: PR-Review bis fr"
               class="h-11 rounded-md border-line-strong pr-12 pl-7 font-mono text-sm"
               :disabled="running"
               role="combobox"

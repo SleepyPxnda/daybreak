@@ -128,21 +128,10 @@ export const todo = sqliteTable('todo', {
   dueDate: text('due_date'),
   sortOrder: integer('sort_order').notNull().default(0),
   doneAt: text('done_at'),
-  createdAt: createdAt(),
-}, t => [
-  index('todo_kind_done_idx').on(t.kind, t.doneAt),
-])
-
-export const taskStep = sqliteTable('task_step', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  taskId: integer('task_id').notNull().references(() => task.id, { onDelete: 'cascade' }),
-  text: text('text').notNull(),
-  sortOrder: integer('sort_order').notNull().default(0),
-  doneAt: text('done_at'),
   comment: text('comment'),
   createdAt: createdAt(),
 }, t => [
-  index('task_step_task_sort_idx').on(t.taskId, t.sortOrder),
+  index('todo_kind_done_idx').on(t.kind, t.doneAt),
 ])
 
 export const taskLogEntry = sqliteTable('task_log_entry', {

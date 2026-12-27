@@ -1,9 +1,9 @@
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm'
-import { task, block, account, template, taskStep, taskLogEntry, todo, note, calendarEvent, calendarException } from '../../db/schema'
+import { and, asc, eq, gte, isNotNull, isNull, lte } from 'drizzle-orm'
+import { task, block, account, template, taskLogEntry, todo, note, calendarEvent, calendarException } from '../../db/schema'
 import { db } from '../../db/client'
 import { blockWithDisplay } from '../../utils/blockView'
 import { todoWithReference } from '../../utils/todos'
-import { buildYesterday, buildTodayPlan, openStepsByPlan, dueTodos, lastWorkday, upcomingDays, buildUpcoming } from '#shared/utils/daily'
+import { buildYesterday, buildTodayPlan, openTodoGroups, dueTodos, lastWorkday, upcomingDays, buildUpcoming } from '#shared/utils/daily'
 import { addDays, isoToBerlinDay, today as todayDate } from '#shared/utils/time'
 
 const LAST_WORKDAY_LOOKBACK_DAYS = 31
@@ -38,10 +38,10 @@ export default defineEventHandler(async () => {
     const windowFrom = `${addDays(yesterday, -1)}T00:00:00.000Z`
     const windowTo = `${addDays(yesterday, 1)}T23:59:59.999Z`
 
-    const [doneSteps, logEntries, closedTasks, allTasks, allAccounts] = await Promise.all([
-      db.select({ taskId: taskStep.taskId, text: taskStep.text, doneAt: taskStep.doneAt, comment: taskStep.comment })
-        .from(taskStep)
-        .where(and(isNotNull(taskStep.doneAt), gte(taskStep.doneAt, windowFrom), lte(taskStep.doneAt, windowTo))),
+    const [doneTodos, logEntries, closedTasks, allTasks, allAccounts] = await Promise.all([
+      db.select({ taskId: todo.taskId, text: todo.text, doneAt: todo.doneAt, comment: todo.comment })
+        .from(todo)
+        .where(and(eq(todo.kind, 'reminder'), isNotNull(todo.doneAt), gte(todo.doneAt, windowFrom), lte(todo.doneAt, windowTo))),
       db.select({ taskId: taskLogEntry.taskId, text: taskLogEntry.text, createdAt: taskLogEntry.createdAt })
         .from(taskLogEntry)
         .where(and(gte(taskLogEntry.createdAt, windowFrom), lte(taskLogEntry.createdAt, windowTo))),
@@ -57,7 +57,7 @@ export default defineEventHandler(async () => {
       rows: buildYesterday({
         date: yesterday,
         blocks: blocks.filter(b => b.date === yesterday).map(b => ({ date: b.date, start: b.start, kind: b.kind, taskId: b.taskId, accountId: b.accountId })),
-        steps: doneSteps,
+        todos: doneTodos,
         logEntries,
         closedTasks,
         tasks: allTasks,
@@ -66,21 +66,13 @@ export default defineEventHandler(async () => {
     }
   }
 
-  const planTaskIds = [...new Set(plan.flatMap(b => (b.taskId !== null ? [b.taskId] : [])))]
-  const openStepRows = planTaskIds.length
-    ? await db.select({ id: taskStep.id, taskId: taskStep.taskId, text: taskStep.text, doneAt: taskStep.doneAt })
-        .from(taskStep)
-        .where(and(inArray(taskStep.taskId, planTaskIds), isNull(taskStep.doneAt)))
-        .orderBy(asc(taskStep.sortOrder), asc(taskStep.id))
-    : []
-  const openSteps = openStepsByPlan({ plan, steps: openStepRows })
-
   const openTodos = await db.select(todoWithReference)
     .from(todo)
     .leftJoin(task, eq(task.id, todo.taskId))
     .leftJoin(account, eq(account.id, todo.accountId))
     .where(isNull(todo.doneAt))
-  const todos = dueTodos(openTodos, today)
+  const openTaskTodos = openTodoGroups({ plan, todos: openTodos, today })
+  const todos = dueTodos(openTodos, today, openTaskTodos.map(group => group.taskId))
 
   const [dailyNote] = await db.select({ id: note.id, title: note.title, content: note.content, updatedAt: note.updatedAt })
     .from(note)
@@ -108,7 +100,7 @@ export default defineEventHandler(async () => {
     today,
     yesterday: yesterdayResult,
     plan,
-    openSteps,
+    openTaskTodos,
     todos,
     upcoming,
     note: dailyNote ?? null,

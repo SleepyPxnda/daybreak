@@ -42,7 +42,7 @@ async function save() {
     () => props.task
       ? api<{ id: number }>(`/api/tasks/${props.task.id}`, { method: 'PATCH', body })
       : api<{ id: number }>('/api/tasks', { method: 'POST', body }),
-    [...MASTER_DATA_KEYS, 'account-tasks', 'task-detail'],
+    [...MASTER_DATA_KEYS, ...TODO_KEYS],
   )
   if (result) {
     open.value = false

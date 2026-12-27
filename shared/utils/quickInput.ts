@@ -1,11 +1,11 @@
 import type { BlockKind, BlockStatus } from './blocks'
 import type { NoteKind } from './notes'
 import type { TodoHorizon, TodoKind } from './todos'
+import { TODO_TEXT_MAX_LENGTH } from './todos'
 import type { IsoDate } from './time'
 import { isIsoDate, addDays, GRID_MIN, DAY_MIN, weekday } from './time'
 import { normalizeForComparison } from './text'
 import { TASK_LOG_TEXT_MAX_LENGTH } from './taskLog'
-import { TASK_STEP_TEXT_MAX_LENGTH } from './taskSteps'
 
 // Quick input - pure parser, writes nothing.
 // Book/plan time, breaks, reminders (t), waiting-for (w), notes (n).
@@ -60,6 +60,7 @@ export interface QuickInputTodo {
   todoKind: TodoKind
   horizon?: TodoHorizon
   text: string
+  taskId?: number
   /** Waiting-for only: text before the first ":" */
   person?: string
   /** `bis <date>`: follow-up date (waiting-for) or due date (reminder) */
@@ -82,13 +83,6 @@ export interface QuickInputLogEntry {
   text: string
 }
 
-/** `s text` - new step on the given or current task */
-export interface QuickInputStep {
-  type: 'step'
-  taskId: number
-  text: string
-}
-
 export type QuickInputResult =
   | { type: 'empty' }
   | { type: 'search', text: string }
@@ -97,7 +91,6 @@ export type QuickInputResult =
   | QuickInputTodo
   | QuickInputNote
   | QuickInputLogEntry
-  | QuickInputStep
 
 const NOTE_KIND_PREFIXES: Record<string, NoteKind> = { nm: 'meeting', np: 'problem', ni: 'info' }
 
@@ -107,26 +100,34 @@ function matchTaskKey(word: string | undefined, tasks: QuickInputTask[]): QuickI
   return tasks.find(task => task.key && normalizeForComparison(task.key) === normalizeForComparison(word))
 }
 
-const LOG_STEP_PREFIXES: Record<string, 'logEntry' | 'step'> = { l: 'logEntry', s: 'step' }
+const noCurrentTask = (prefix: string) => `Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. ${prefix} GB-114 …)`
 
-const LOG_STEP_MAX_LENGTH: Record<'logEntry' | 'step', number> = { logEntry: TASK_LOG_TEXT_MAX_LENGTH, step: TASK_STEP_TEXT_MAX_LENGTH }
-
-/** `l`/`s [key] text` - log entry or step on the given or current task; without more words it stays a search. */
-function parseLogOrStep(type: 'logEntry' | 'step', words: string[], ctx: QuickInputContext): QuickInputLogEntry | QuickInputStep | { type: 'error', message: string } {
+/** `l [key] text` - log entry on the given or current task; without more words it stays a search. */
+function parseLogEntry(words: string[], ctx: QuickInputContext): QuickInputLogEntry | { type: 'error', message: string } {
   const [first, ...after] = words
   const perKey = matchTaskKey(first, ctx.tasks)
   const taskId = perKey ? perKey.id : ctx.currentTaskId ?? null
   const text = (perKey ? after : words).join(' ').trim()
   if (!text) return { type: 'error', message: 'Text fehlt' }
-  if (text.length > LOG_STEP_MAX_LENGTH[type]) return { type: 'error', message: `Text zu lang (höchstens ${LOG_STEP_MAX_LENGTH[type]} Zeichen)` }
-  if (taskId === null) return { type: 'error', message: 'Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. l GB-114 …)' }
-  return { type, taskId, text }
+  if (text.length > TASK_LOG_TEXT_MAX_LENGTH) return { type: 'error', message: `Text zu lang (höchstens ${TASK_LOG_TEXT_MAX_LENGTH} Zeichen)` }
+  if (taskId === null) return { type: 'error', message: noCurrentTask('l') }
+  return { type: 'logEntry', taskId, text }
 }
 
 const TODO_PREFIXES: Record<string, { kind: TodoKind, horizon?: TodoHorizon }> = {
   t: { kind: 'reminder', horizon: 'near' },
   tl: { kind: 'reminder', horizon: 'long' },
   w: { kind: 'waiting_for' },
+}
+
+function parseTaskTodo(words: string[], ctx: QuickInputContext): QuickInputTodo | { type: 'error', message: string } {
+  const [first, ...after] = words
+  const perKey = matchTaskKey(first, ctx.tasks)
+  const parsed = parseTodo('reminder', 'near', perKey ? after : words, ctx.today)
+  if (parsed.type === 'error') return parsed
+  const taskId = perKey?.id ?? ctx.currentTaskId ?? null
+  if (taskId === null) return { type: 'error', message: noCurrentTask('s') }
+  return { ...parsed, taskId }
 }
 
 /** `t ...`, `tl ...`, `w who: ...` - optional `bis <date>` at the end. */
@@ -148,6 +149,7 @@ function parseTodo(todoKind: TodoKind, horizon: TodoHorizon | undefined, words: 
     }
   }
   if (!text) return { type: 'error', message: 'Text fehlt' }
+  if (text.length > TODO_TEXT_MAX_LENGTH) return { type: 'error', message: `Text zu lang (höchstens ${TODO_TEXT_MAX_LENGTH} Zeichen)` }
   return { type: 'todo', todoKind, text, ...(horizon ? { horizon } : {}), ...(person ? { person } : {}), ...(cutoffDate ? { cutoffDate } : {}) }
 }
 
@@ -261,10 +263,17 @@ export function parseQuickInput(input: string, ctx: QuickInputContext): QuickInp
   let words = text.split(/\s+/)
 
   const todoPrefix = TODO_PREFIXES[normalizeForComparison(words[0]!)]
-  if (todoPrefix) return parseTodo(todoPrefix.kind, todoPrefix.horizon, words.slice(1), ctx.today)
+  if (todoPrefix) {
+    const rest = words.slice(1)
+    const perKey = todoPrefix.kind === 'reminder' ? matchTaskKey(rest[0], ctx.tasks) : undefined
+    if (!perKey) return parseTodo(todoPrefix.kind, todoPrefix.horizon, rest, ctx.today)
+    const parsed = parseTodo(todoPrefix.kind, todoPrefix.horizon, rest.slice(1), ctx.today)
+    return parsed.type === 'todo' ? { ...parsed, taskId: perKey.id } : parsed
+  }
 
-  const logStepType = LOG_STEP_PREFIXES[normalizeForComparison(words[0]!)]
-  if (logStepType && words.length > 1) return parseLogOrStep(logStepType, words.slice(1), ctx)
+  const prefixWord = normalizeForComparison(words[0]!)
+  if (prefixWord === 'l' && words.length > 1) return parseLogEntry(words.slice(1), ctx)
+  if (prefixWord === 's' && words.length > 1) return parseTaskTodo(words.slice(1), ctx)
 
   if (normalizeForComparison(words[0]!) === 'n') {
     const title = words.slice(1).join(' ')

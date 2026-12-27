@@ -46,7 +46,7 @@ const groups = [
   {
     title: 'Arbeit',
     entries: [
-      { title: 'Merker', to: '/todos', icon: ListTodo },
+      { title: 'Todos', to: '/todos', icon: ListTodo },
       { title: 'Notizen', to: '/notes', icon: NotebookPen },
       { title: 'Konten & Aufgaben', to: '/accounts', icon: FolderKanban },
     ],

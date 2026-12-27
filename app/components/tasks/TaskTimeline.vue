@@ -91,14 +91,14 @@ const rowTime = (item: TaskTimelineItem) => format(new Date(item.time), 'HH:mm')
 
 const ROW_ICONS: Record<TaskTimelineItem['kind'], typeof MessageSquare> = {
   logEntry: MessageSquare,
-  stepDone: CircleCheck,
+  todoDone: CircleCheck,
   note: FileText,
   taskCreated: CirclePlus,
   taskClosed: CircleCheck,
 }
 
 function rowIconClass(item: TaskTimelineItem): string {
-  if (item.kind === 'stepDone') return 'text-positive'
+  if (item.kind === 'todoDone') return 'text-positive'
   if (item.kind === 'logEntry' || item.kind === 'note') return 'text-primary'
   return 'text-muted-foreground'
 }
@@ -106,7 +106,7 @@ function rowIconClass(item: TaskTimelineItem): string {
 function rowText(item: TaskTimelineItem): string {
   switch (item.kind) {
     case 'logEntry': return item.text
-    case 'stepDone': return `Schritt erledigt: ${item.text}`
+    case 'todoDone': return `Todo erledigt: ${item.text}`
     case 'taskCreated': return 'Aufgabe angelegt'
     case 'taskClosed': return 'Aufgabe abgeschlossen'
     case 'note': return ''
@@ -170,7 +170,7 @@ const isMuted = (item: TaskTimelineItem) => item.kind === 'taskCreated' || item.
             Notiz: <NuxtLink :to="`/notes?id=${item.noteId}`" class="text-foreground underline decoration-line-strong underline-offset-3 hover:decoration-foreground">{{ item.title }}</NuxtLink>
           </span>
           <span v-else class="wrap-anywhere" :class="{ 'text-muted-foreground': isMuted(item) }">{{ rowText(item) }}</span>
-          <p v-if="item.kind === 'stepDone' && item.comment" class="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+          <p v-if="item.kind === 'todoDone' && item.comment" class="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
             {{ item.comment }}
           </p>
         </div>

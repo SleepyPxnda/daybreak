@@ -5,15 +5,16 @@ import { ArrowRightLeft, GripVertical, Plus } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { parseQuickInput } from '#shared/utils/quickInput'
 import type { TodoHorizon, TodoKind } from '#shared/utils/todos'
-import { ageText, isDue, cutoffDate, daysSince } from '#shared/utils/todos'
+import { ageText, isDue, daysSince } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
+import TodoCheckbox from './TodoCheckbox.vue'
 import TodoDialog from './TodoDialog.vue'
 
 const props = defineProps<{
   kind: TodoKind
   horizon?: TodoHorizon
   todos: TodoRow[]
-  /** Compact (today page side column): no sorting and no input field */
+  /** Compact (side column, task page): no sorting and no input field */
   compact?: boolean
   emptyText?: string
 }>()
@@ -23,7 +24,7 @@ const prefix = computed(() => {
   return props.horizon === 'long' ? 'tl' : 't'
 })
 const PLACEHOLDERS: Record<TodoKind, string> = {
-  reminder: 'Merker hinzufügen … (bis fr)',
+  reminder: 'Todo hinzufügen … (bis fr)',
   waiting_for: 'Tim: PR-Review … (bis fr)',
 }
 const HORIZON_MOVE_LABEL: Record<TodoHorizon, string> = { near: 'Nach Langfristig', long: 'Nach Zeitnah' }
@@ -35,16 +36,8 @@ const list = ref<TodoRow[]>([])
 watch(() => props.todos, (next) => { list.value = [...next] }, { immediate: true })
 const dragged = ref<number | null>(null)
 
-/** Today page: reminders can be dragged onto the timeline (-> planned 30-minute block) */
-const draggableOnTimeline = computed(() => props.compact && props.kind === 'reminder')
-
 function dragStart(e: DragEvent, id: number) {
   if (!e.dataTransfer) return
-  if (draggableOnTimeline.value) {
-    e.dataTransfer.setData(DRAG_REMINDER, String(id))
-    e.dataTransfer.effectAllowed = 'copy'
-    return
-  }
   dragged.value = id
   e.dataTransfer.setData('text/plain', '') // Firefox starts a drag only with data
   e.dataTransfer.effectAllowed = 'move'
@@ -70,13 +63,6 @@ async function dragEnd() {
 }
 
 // --- Actions --------------------------------------------------------------
-async function complete(t: TodoRow) {
-  const ok = await runAction(() => api(`/api/todos/${t.id}`, { method: 'PATCH', body: { done: true } }), TODO_KEYS)
-  if (ok) toast.success('Erledigt', {
-    action: { label: 'Rückgängig', onClick: () => runAction(() => api(`/api/todos/${t.id}`, { method: 'PATCH', body: { done: false } }), TODO_KEYS) },
-  })
-}
-
 async function followedUp(t: TodoRow) {
   const result = await runAction(() => api<{ followUpDate: string }>(`/api/todos/${t.id}/followed-up`, { method: 'POST', body: {} }), TODO_KEYS)
   if (result) toast.success(`Nachfassen am ${format(toDate(result.followUpDate), 'EEE d.M.', { locale: de })}`)
@@ -89,13 +75,7 @@ async function add() {
   if (r.type !== 'todo') return
   const ok = await runAction(() => api('/api/todos', {
     method: 'POST',
-    body: {
-      kind: r.todoKind,
-      text: r.text,
-      person: r.person ?? null,
-      ...(r.todoKind === 'waiting_for' ? { followUpDate: r.cutoffDate ?? null } : {}),
-      ...(r.todoKind === 'reminder' ? { dueDate: r.cutoffDate ?? null, horizon: r.horizon } : {}),
-    },
+    body: todoBodyFromInput(r),
   }), TODO_KEYS)
   if (ok) newText.value = ''
 }
@@ -113,13 +93,6 @@ function edit(t: TodoRow) {
   edited.value = t
   dialog.value = true
 }
-
-function cutoffDateText(t: TodoRow): string | undefined {
-  const day = cutoffDate(t)
-  if (!day) return undefined
-  const text = day === todayDate ? 'heute' : format(toDate(day), 'EEE d.M.', { locale: de })
-  return t.kind === 'waiting_for' ? `nachfassen ${text}` : `fällig ${text}`
-}
 </script>
 
 <template>
@@ -132,34 +105,28 @@ function cutoffDateText(t: TodoRow): string | undefined {
       :key="t.id"
       class="group flex min-h-10 items-start gap-2.5 border-b py-2.5 pr-3 text-sm last:border-b-0"
       :class="[
-        compact && !draggableOnTimeline ? 'pl-4' : 'pl-2',
+        compact ? 'pl-4' : 'pl-2',
         isDue(t, todayDate) ? 'bg-warning-subtle' : 'hover:bg-raised',
         dragged === t.id && 'opacity-40',
       ]"
-      :draggable="!compact || draggableOnTimeline"
-      :title="draggableOnTimeline ? 'Auf die Timeline ziehen → 30 min geplant' : undefined"
+      :draggable="!compact"
       @dragstart="dragStart($event, t.id)"
       @dragover="dragOver($event, t.id)"
       @dragend="dragEnd"
       @drop.prevent
     >
-      <GripVertical v-if="!compact || draggableOnTimeline" class="mt-0.5 size-4 shrink-0 cursor-grab text-line-strong group-hover:text-muted-foreground" />
-      <Checkbox
-        class="mt-[3px]"
-        aria-label="Erledigt"
-        title="Erledigt"
-        @update:model-value="complete(t)"
-      />
+      <GripVertical v-if="!compact" class="mt-0.5 size-4 shrink-0 cursor-grab text-line-strong group-hover:text-muted-foreground" />
+      <TodoCheckbox :todo="t" class="mt-[3px]" />
       <button type="button" class="min-w-0 flex-1 text-left" @click="edit(t)">
         <div class="wrap-anywhere">
           <span v-if="t.person" class="text-muted-foreground">{{ t.person }}: </span>{{ t.text }}
           <span v-if="horizon === 'near' && t.horizon === 'long'" class="ml-1.5 text-xs text-muted-foreground">langfristig</span>
         </div>
         <div
-          v-if="kind === 'waiting_for' || cutoffDateText(t) || t.taskTitle || t.accountName"
+          v-if="kind === 'waiting_for' || cutoffDateText(t, todayDate) || t.taskTitle || t.accountName"
           class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground"
         >
-          <span v-if="cutoffDateText(t)" :class="{ 'font-medium text-warning': isDue(t, todayDate) }">{{ cutoffDateText(t) }}</span>
+          <span v-if="cutoffDateText(t, todayDate)" :class="{ 'font-medium text-warning': isDue(t, todayDate) }">{{ cutoffDateText(t, todayDate) }}</span>
           <span v-if="kind === 'waiting_for'">{{ ageText(daysSince(t.createdAt, todayDate)) }}</span>
           <span v-if="t.taskTitle || t.accountName" class="inline-flex max-w-full min-w-0 items-center gap-1.5" :title="t.taskTitle ?? t.accountName ?? undefined">
             <span class="size-2 shrink-0 rounded-full" :class="accountColorClasses(t.accountColor).dot" />

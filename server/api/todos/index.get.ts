@@ -6,14 +6,16 @@ import { db } from '../../db/client'
 
 const querySchema = z.object({
   kind: z.enum(['reminder', 'waiting_for']).optional(),
-  /** open (default) or done (archive) */
-  status: z.enum(['open', 'done']).default('open'),
+  /** open (default), done (archive) or all (open and done of one task) */
+  status: z.enum(['open', 'done', 'all']).default('open'),
   taskId: z.coerce.number().int().positive().optional(),
-})
+}).refine(query => query.status !== 'all' || query.taskId !== undefined, 'Aufgabe fehlt')
 
 export default defineEventHandler(async (event) => {
   const query = await getValidatedQuery(event, querySchema.parse)
-  const filter: SQL[] = [query.status === 'open' ? isNull(todo.doneAt) : isNotNull(todo.doneAt)]
+  const filter: SQL[] = []
+  if (query.status === 'open') filter.push(isNull(todo.doneAt))
+  if (query.status === 'done') filter.push(isNotNull(todo.doneAt))
   if (query.kind) filter.push(eq(todo.kind, query.kind))
   if (query.taskId) filter.push(eq(todo.taskId, query.taskId))
 
@@ -22,6 +24,5 @@ export default defineEventHandler(async (event) => {
     .leftJoin(task, eq(task.id, todo.taskId))
     .leftJoin(account, eq(account.id, todo.accountId))
     .where(and(...filter))
-    .orderBy(...(query.status === 'open' ? [asc(todo.sortOrder), asc(todo.id)] : [desc(todo.doneAt)]))
-    .limit(query.status === 'open' ? 500 : 200)
+    .orderBy(...(query.status === 'done' ? [desc(todo.doneAt)] : [asc(todo.sortOrder), asc(todo.id)]))
 })

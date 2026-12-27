@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { task, block, template, note } from '../../db/schema'
+import { task, block, template, note, todo } from '../../db/schema'
 import { db } from '../../db/client'
 
 // A task with blocks cannot be deleted, only closed.
@@ -15,6 +15,7 @@ export default defineEventHandler(async (event) => {
   // Linked notes stay: they move to the task's account
   return db.transaction(async (tx) => {
     await tx.update(note).set({ taskId: null, accountId: existing.accountId }).where(eq(note.taskId, id))
+    await tx.delete(todo).where(eq(todo.taskId, id))
     const [deleted] = await tx.delete(task).where(eq(task.id, id)).returning()
     return deleted ?? notFound('Aufgabe')
   })

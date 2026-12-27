@@ -2,16 +2,41 @@
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { AlarmClock, ChevronRight, Trash2 } from '@lucide/vue'
+import type { TodoHorizon } from '#shared/utils/todos'
 import { isDue, TODO_KINDS } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
+import TaskGroupHeader from '~/components/todos/TaskGroupHeader.vue'
+import TodoDialog from '~/components/todos/TodoDialog.vue'
+import TodoItem from '~/components/todos/TodoItem.vue'
 import TodoList from '~/components/todos/TodoList.vue'
 
-useHead({ title: 'Merker · daybreak' })
+useHead({ title: 'Todos · daybreak' })
 
 const { byKind, byHorizon } = useOpenTodos()
+
+function withoutTask(horizon: TodoHorizon) {
+  const todos = byHorizon(horizon)
+  return computed(() => todos.value.filter(t => t.taskId === null))
+}
+
+const reminders = byKind('reminder')
+const taskGroups = computed(() => [...new Set(reminders.value.flatMap(t => (t.taskId === null ? [] : [t.taskId])))]
+  .map((taskId) => {
+    const todos = reminders.value.filter(t => t.taskId === taskId)
+    return { taskId, todos, first: todos[0]! }
+  }))
+const taskTodoCount = computed(() => taskGroups.value.reduce((sum, group) => sum + group.todos.length, 0))
+
+const dialog = ref(false)
+const edited = ref<TodoRow | null>(null)
+function edit(todo: TodoRow) {
+  edited.value = todo
+  dialog.value = true
+}
+
 const lists = [
-  { key: 'near', kind: 'reminder' as const, horizon: 'near' as const, title: 'Zeitnah', todos: byHorizon('near') },
-  { key: 'long', kind: 'reminder' as const, horizon: 'long' as const, title: 'Langfristig', todos: byHorizon('long') },
+  { key: 'near', kind: 'reminder' as const, horizon: 'near' as const, title: 'Zeitnah', todos: withoutTask('near') },
+  { key: 'long', kind: 'reminder' as const, horizon: 'long' as const, title: 'Langfristig', todos: withoutTask('long') },
   { key: 'waiting_for', kind: 'waiting_for' as const, title: 'Warten auf', todos: byKind('waiting_for') },
 ]
 const waitingFor = byKind('waiting_for')
@@ -36,7 +61,7 @@ watch(archiveOpen, (nowOpen) => {
 })
 
 function kindTitle(t: TodoRow): string {
-  if (t.kind === 'reminder' && t.horizon === 'long') return 'Langzeit-Merker'
+  if (t.kind === 'reminder' && t.horizon === 'long') return 'Langzeit-Todo'
   return TODO_KINDS.find(a => a.kind === t.kind)?.singular ?? t.kind
 }
 
@@ -53,7 +78,7 @@ async function remove(id: number) {
   <div class="grid gap-6">
     <div>
       <h1 class="text-2xl font-semibold tracking-tight">
-        Merker
+        Todos
       </h1>
       <p class="text-sm text-muted-foreground">
         Was du im Kopf behalten oder von anderen brauchst.
@@ -78,6 +103,28 @@ async function remove(id: number) {
         <TodoList :kind="l.kind" :horizon="l.horizon" :todos="l.todos.value" :empty-text="Empty[l.key]" />
       </Card>
     </div>
+
+    <Card class="gap-0 py-0">
+      <CardHeader>
+        <CardTitle class="flex items-center justify-between gap-2">
+          An Aufgaben
+          <span class="font-mono text-xs font-normal text-muted-foreground">{{ taskTodoCount }}</span>
+        </CardTitle>
+      </CardHeader>
+      <p v-if="!taskGroups.length" class="px-4 py-2.5 text-sm text-muted-foreground">
+        Keine offenen Todos an Aufgaben.
+      </p>
+      <template v-for="(group, index) in taskGroups" :key="group.taskId">
+        <TaskGroupHeader
+          :task-id="group.taskId"
+          :task-key="group.first.taskKey"
+          :title="group.first.taskTitle ?? ''"
+          :color="group.first.accountColor"
+          :class="{ 'border-t': index > 0 }"
+        />
+        <TodoItem v-for="todo in group.todos" :key="todo.id" :todo="todo" @edit="edit" />
+      </template>
+    </Card>
 
     <Card class="gap-0 py-0">
       <CardHeader :class="{ 'border-b-0': !archiveOpen }" class="p-0">
@@ -119,5 +166,7 @@ async function remove(id: number) {
         </div>
       </template>
     </Card>
+
+    <TodoDialog v-model:open="dialog" :todo="edited" />
   </div>
 </template>

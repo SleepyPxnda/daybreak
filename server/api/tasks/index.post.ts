@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
       ...data,
       closedAt: data.status === 'closed' ? new Date().toISOString() : null,
     }).returning()
-    return { ...created!, bookedMin: 0, plannedMin: 0, stepsDone: 0, stepsTotal: 0 }
+    return { ...created!, bookedMin: 0, plannedMin: 0, todosDone: 0, todosTotal: 0 }
   }
   catch (error) {
     if (isUniqueViolation(error)) throw createError({ statusCode: 409, statusMessage: `Key „${data.key}“ ist schon vergeben` })

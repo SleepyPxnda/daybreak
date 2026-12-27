@@ -210,12 +210,42 @@ describe('migration: add reminder horizon', () => {
   })
 })
 
+const LAST_MIGRATION_BEFORE_STEP_CONVERSION_INDEX = 15
+
+describe('migration: task steps become todos', () => {
+  it('turns every step into a near todo of its task and leaves existing todos unchanged', async () => {
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo(LAST_MIGRATION_BEFORE_STEP_CONVERSION_INDEX) })
+    await client.batch([
+      { sql: 'INSERT INTO account (name, color) VALUES (\'Konto A\', \'sky\'), (\'Konto B\', \'mint\')' },
+      { sql: 'INSERT INTO task (account_id, title) VALUES (1, \'Erste\'), (2, \'Zweite\')' },
+      { sql: 'INSERT INTO todo (kind, horizon, text, task_id, account_id, sort_order, created_at) VALUES (\'reminder\', \'long\', \'Auf Aufgabe\', 2, 2, 1, \'2026-01-01T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO todo (kind, text, person, sort_order, created_at) VALUES (\'waiting_for\', \'Antwort\', \'Tim\', 4, \'2026-01-02T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO task_step (task_id, text, sort_order, done_at, comment, created_at) VALUES (2, \'Zweiter\', 1, NULL, NULL, \'2026-02-02T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO task_step (task_id, text, sort_order, done_at, comment, created_at) VALUES (2, \'Erster\', 0, \'2026-02-03T00:00:00.000Z\', \'lief gut\', \'2026-02-01T00:00:00.000Z\')' },
+      { sql: 'INSERT INTO task_step (task_id, text, sort_order, created_at) VALUES (1, \'Allein\', 0, \'2026-02-04T00:00:00.000Z\')' },
+    ], 'write')
+
+    await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
+
+    const columns = 'kind, horizon, text, person, task_id, account_id, sort_order, done_at, comment, created_at'
+    expect(await rows(`SELECT ${columns} FROM todo ORDER BY id`)).toEqual([
+      { kind: 'reminder', horizon: 'long', text: 'Auf Aufgabe', person: null, task_id: 2, account_id: 2, sort_order: 1, done_at: null, comment: null, created_at: '2026-01-01T00:00:00.000Z' },
+      { kind: 'waiting_for', horizon: null, text: 'Antwort', person: 'Tim', task_id: null, account_id: null, sort_order: 4, done_at: null, comment: null, created_at: '2026-01-02T00:00:00.000Z' },
+      { kind: 'reminder', horizon: 'near', text: 'Allein', person: null, task_id: 1, account_id: 1, sort_order: 0, done_at: null, comment: null, created_at: '2026-02-04T00:00:00.000Z' },
+      { kind: 'reminder', horizon: 'near', text: 'Erster', person: null, task_id: 2, account_id: 2, sort_order: 0, done_at: '2026-02-03T00:00:00.000Z', comment: 'lief gut', created_at: '2026-02-01T00:00:00.000Z' },
+      { kind: 'reminder', horizon: 'near', text: 'Zweiter', person: null, task_id: 2, account_id: 2, sort_order: 1, done_at: null, comment: null, created_at: '2026-02-02T00:00:00.000Z' },
+    ])
+    expect(await rows('SELECT name FROM sqlite_master WHERE name = \'task_step\'')).toEqual([])
+    expect(await rows('PRAGMA foreign_key_check')).toEqual([])
+  })
+})
+
 describe('migrations on an empty database', () => {
   it('create exactly the tables, columns and indexes of schema.ts', async () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
 
     const tables = Object.values(schema).filter((value): value is SQLiteTable => is(value, SQLiteTable))
-    expect(tables.length).toBe(15)
+    expect(tables.length).toBe(14)
     for (const table of tables) {
       const config = getTableConfig(table)
       const actualColumns = (await rows(`PRAGMA table_info(${config.name})`)).map(row => row.name).sort()
@@ -235,20 +265,6 @@ describe('migrations on an empty database', () => {
 })
 
 describe('task deletion', () => {
-  it('removes a deleted task\'s steps via the foreign key cascade', async () => {
-    await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
-    await client.batch([
-      { sql: 'INSERT INTO account (name, color) VALUES (\'Konto\', \'sky\')' },
-      { sql: 'INSERT INTO task (account_id, title) VALUES (1, \'Aufgabe\')' },
-      { sql: 'INSERT INTO task_step (task_id, text, sort_order) VALUES (1, \'Schritt 1\', 0)' },
-      { sql: 'INSERT INTO task_step (task_id, text, sort_order) VALUES (1, \'Schritt 2\', 1)' },
-    ], 'write')
-
-    expect((await rows('SELECT count(*) AS c FROM task_step'))[0]!.c).toBe(2)
-    await client.execute('DELETE FROM task WHERE id = 1')
-    expect((await rows('SELECT count(*) AS c FROM task_step'))[0]!.c).toBe(0)
-  })
-
   it('removes a deleted task\'s log entries via the foreign key cascade', async () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
     await client.batch([

@@ -47,7 +47,7 @@ describe('buildTaskTimeline', () => {
         { id: 2, text: 'Nach Mitternacht in Berlin', createdAt: '2026-12-17T23:30:00.000Z' }, // 00:30 Berlin -> 18.
         { id: 3, text: 'Mittags', createdAt: '2026-12-18T10:00:00.000Z' },
       ],
-      steps: [],
+      todos: [],
       notes: [],
       task,
       blocks: [],
@@ -61,7 +61,7 @@ describe('buildTaskTimeline', () => {
   it('every row kind with its time source', () => {
     const days = buildTaskTimeline({
       logEntries: [{ id: 1, text: 'Log', createdAt: '2026-12-18T09:00:00.000Z' }],
-      steps: [
+      todos: [
         { id: 2, text: 'Erledigt', doneAt: '2026-12-18T10:00:00.000Z', comment: 'Kommentar' },
         { id: 3, text: 'Offen', doneAt: null, comment: null },
       ],
@@ -74,21 +74,21 @@ describe('buildTaskTimeline', () => {
     expect(days[0]!.items).toEqual([
       { kind: 'taskClosed', time: '2026-12-18T12:00:00.000Z' },
       { kind: 'note', id: 4, time: '2026-12-18T11:00:00.000Z', noteId: 4, title: 'Notiz' },
-      { kind: 'stepDone', id: 2, time: '2026-12-18T10:00:00.000Z', text: 'Erledigt', comment: 'Kommentar' },
+      { kind: 'todoDone', id: 2, time: '2026-12-18T10:00:00.000Z', text: 'Erledigt', comment: 'Kommentar' },
       { kind: 'logEntry', id: 1, time: '2026-12-18T09:00:00.000Z', text: 'Log' },
       { kind: 'taskCreated', time: '2026-12-18T08:00:00.000Z' },
     ])
   })
 
   it('does not show "abgeschlossen" for an open task', () => {
-    const days = buildTaskTimeline({ logEntries: [], steps: [], notes: [], task, blocks: [] }, toDay)
+    const days = buildTaskTimeline({ logEntries: [], todos: [], notes: [], task, blocks: [] }, toDay)
     expect(days[0]!.items.map(i => i.kind)).toEqual(['taskCreated'])
   })
 
   it('booked minutes per day count only booked work blocks', () => {
     const days = buildTaskTimeline({
       logEntries: [],
-      steps: [],
+      todos: [],
       notes: [],
       task,
       blocks: [
@@ -105,7 +105,7 @@ describe('buildTaskTimeline', () => {
   it('a day with only booked time still appears, with only its header', () => {
     const days = buildTaskTimeline({
       logEntries: [],
-      steps: [],
+      todos: [],
       notes: [],
       task: { createdAt: '2026-12-10T08:00:00.000Z', closedAt: null, status: 'open' },
       blocks: [{ date: '2026-12-15', start: 540, end: 600, kind: 'work', status: 'booked' }],
