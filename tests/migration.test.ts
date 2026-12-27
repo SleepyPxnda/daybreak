@@ -240,6 +240,29 @@ describe('migration: task steps become todos', () => {
   })
 })
 
+const LAST_MIGRATION_BEFORE_ENTRY_CONVERSION_INDEX = 18
+
+describe('migration: task log entries become entries', () => {
+  it('keeps every row with its task, text and time and no category', async () => {
+    await migrate(drizzle(client), { migrationsFolder: migrationsUpTo(LAST_MIGRATION_BEFORE_ENTRY_CONVERSION_INDEX) })
+    await client.batch([
+      { sql: 'INSERT INTO account (name, color) VALUES (\'Konto\', \'sky\')' },
+      { sql: 'INSERT INTO task (account_id, title) VALUES (1, \'Erste\'), (1, \'Zweite\')' },
+      { sql: 'INSERT INTO task_log_entry (task_id, text, created_at) VALUES (2, \'Später\', \'2026-02-02T10:00:00.000Z\')' },
+      { sql: 'INSERT INTO task_log_entry (task_id, text, created_at) VALUES (1, \'Früher\', \'2026-02-01T23:30:00.000Z\')' },
+    ], 'write')
+
+    await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
+
+    expect(await rows('SELECT id, task_id, text, category, created_at FROM entry ORDER BY id')).toEqual([
+      { id: 1, task_id: 2, text: 'Später', category: null, created_at: '2026-02-02T10:00:00.000Z' },
+      { id: 2, task_id: 1, text: 'Früher', category: null, created_at: '2026-02-01T23:30:00.000Z' },
+    ])
+    expect(await rows('SELECT name FROM sqlite_master WHERE name = \'task_log_entry\'')).toEqual([])
+    expect(await rows('PRAGMA foreign_key_check')).toEqual([])
+  })
+})
+
 describe('migrations on an empty database', () => {
   it('create exactly the tables, columns and indexes of schema.ts', async () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
@@ -265,17 +288,18 @@ describe('migrations on an empty database', () => {
 })
 
 describe('task deletion', () => {
-  it('removes a deleted task\'s log entries via the foreign key cascade', async () => {
+  it('removes a deleted task\'s entries via the foreign key cascade and keeps loose ones', async () => {
     await migrate(drizzle(client), { migrationsFolder: REAL_MIGRATIONS })
     await client.batch([
       { sql: 'INSERT INTO account (name, color) VALUES (\'Konto\', \'sky\')' },
       { sql: 'INSERT INTO task (account_id, title) VALUES (1, \'Aufgabe\')' },
-      { sql: 'INSERT INTO task_log_entry (task_id, text) VALUES (1, \'Eintrag 1\')' },
-      { sql: 'INSERT INTO task_log_entry (task_id, text) VALUES (1, \'Eintrag 2\')' },
+      { sql: 'INSERT INTO entry (task_id, text) VALUES (1, \'Eintrag 1\')' },
+      { sql: 'INSERT INTO entry (task_id, text) VALUES (1, \'Eintrag 2\')' },
+      { sql: 'INSERT INTO entry (text) VALUES (\'Lose\')' },
     ], 'write')
 
-    expect((await rows('SELECT count(*) AS c FROM task_log_entry'))[0]!.c).toBe(2)
+    expect((await rows('SELECT count(*) AS c FROM entry'))[0]!.c).toBe(3)
     await client.execute('DELETE FROM task WHERE id = 1')
-    expect((await rows('SELECT count(*) AS c FROM task_log_entry'))[0]!.c).toBe(0)
+    expect(await rows('SELECT text FROM entry')).toEqual([{ text: 'Lose' }])
   })
 })

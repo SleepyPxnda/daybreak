@@ -1,4 +1,5 @@
 import type { DailyOpenTodosGroup, DailyPlanRow, DailyUpcomingDay, DailyYesterdayRow } from '#shared/utils/daily'
+import type { EntryView } from '#shared/utils/entries'
 import type { TodoRow } from './useTodos'
 
 export interface DailyResponse {
@@ -8,7 +9,7 @@ export interface DailyResponse {
   openTaskTodos: DailyOpenTodosGroup<TodoRow>[]
   todos: TodoRow[]
   upcoming: DailyUpcomingDay<TodoRow>[]
-  note: { id: number, title: string, content: string, updatedAt: string } | null
+  entries: EntryView[]
 }
 
 export function useDaily() {

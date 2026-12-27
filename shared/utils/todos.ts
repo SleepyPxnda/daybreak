@@ -146,12 +146,14 @@ export function groupTodosForToday<T extends GroupableTodo>(input: {
   todos: T[]
   blocks: CurrentTaskBlock[]
   currentTaskId: number | null
+  addedToTaskIds?: number[]
   today: IsoDate
 }): TodayTodoGroups<T> {
   const { todos, blocks, today } = input
   const planned = plannedTaskIds(blocks.filter(block => block.kind === 'work').sort((a, b) => a.start - b.start))
   const leading = input.currentTaskId === null ? planned : [...new Set([input.currentTaskId, ...planned])]
-  const dueElsewhere = sortTodos(todos.filter(todo => isOpenTaskTodo(todo) && !leading.includes(todo.taskId!) && isDue(todo, today)), today)
+  const added = (input.addedToTaskIds ?? []).filter(taskId => !leading.includes(taskId))
+  const dueElsewhere = sortTodos(todos.filter(todo => isOpenTaskTodo(todo) && !leading.includes(todo.taskId!) && !added.includes(todo.taskId!) && isDue(todo, today)), today)
 
   const toGroup = (taskId: number, taskTodos: T[]): TaskTodoGroup<T> => ({
     taskId,
@@ -163,6 +165,9 @@ export function groupTodosForToday<T extends GroupableTodo>(input: {
   const groups = [
     ...openTodosByPlannedTask(leading, todos, today)
       .filter(group => group.taskId === input.currentTaskId || group.todos.length)
+      .map(group => toGroup(group.taskId, group.todos)),
+    ...openTodosByPlannedTask(added, todos, today)
+      .filter(group => group.todos.length)
       .map(group => toGroup(group.taskId, group.todos)),
     ...[...new Set(dueElsewhere.map(todo => todo.taskId!))].map(taskId => toGroup(taskId, dueElsewhere.filter(todo => todo.taskId === taskId))),
   ]

@@ -1,9 +1,9 @@
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
 import { toast } from 'vue-sonner'
-import type { QuickInputBlock, QuickInputNote, QuickInputTodo, QuickInputAssignment, QuickInputLogEntry } from '#shared/utils/quickInput'
+import type { QuickInputBlock, QuickInputNote, QuickInputTodo, QuickInputAssignment, QuickInputEntry } from '#shared/utils/quickInput'
 import { parseQuickInput } from '#shared/utils/quickInput'
-import { noteKindLabels } from '#shared/utils/notes'
+import { entryCategoryLabel } from '#shared/utils/entries'
 import { TODO_KINDS } from '#shared/utils/todos'
 
 function dayText(date: string): string {
@@ -75,14 +75,15 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
   }
 
   function notePreview(note: QuickInputNote): string {
-    const kind = note.kind ? noteKindLabels(note.kind).singular : undefined
-    const linkedTask = note.taskId ? tasks.value.find(entry => entry.id === note.taskId) : undefined
-    const taskText = linkedTask ? ` (${linkedTask.key ? `${linkedTask.key} ` : ''}${linkedTask.title})` : ''
-    return `Neue ${kind ? `${kind}-Notiz` : 'Notiz'} · ${note.title}${taskText} – öffnet den Editor`
+    return `Neue Notiz · ${note.title} – öffnet den Editor`
   }
 
-  function logEntryPreview(r: QuickInputLogEntry): string {
-    return `Verlaufseintrag · ${taskLabel(r.taskId)} · ${r.text}`
+  function entryPreview(r: QuickInputEntry): string {
+    return [
+      'Eintrag',
+      ...(r.category ? [entryCategoryLabel(r.category)] : []),
+      r.taskId === null ? 'Ohne Aufgabe' : taskLabel(r.taskId),
+    ].join(' · ')
   }
 
   /** One-line description of what Enter would do (null = nothing to run) */
@@ -91,7 +92,7 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     if (r.type === 'block') return { text: blockPreview(r), note: r.note }
     if (r.type === 'todo') return { text: todoPreview(r), note: undefined }
     if (r.type === 'note') return { text: notePreview(r), note: undefined }
-    if (r.type === 'logEntry') return { text: logEntryPreview(r), note: undefined }
+    if (r.type === 'entry') return { text: entryPreview(r), note: r.text }
     return null
   })
 
@@ -124,9 +125,9 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     return !!ok
   }
 
-  async function logEntryCreate(r: QuickInputLogEntry): Promise<boolean> {
-    const ok = await runAction(() => api(`/api/tasks/${r.taskId}/log-entries`, { method: 'POST', body: { text: r.text } }), LOG_KEYS)
-    if (ok) toast.success(logEntryPreview(r))
+  async function entryCreate(r: QuickInputEntry): Promise<boolean> {
+    const ok = await runAction(() => api('/api/entries', { method: 'POST', body: { text: r.text, category: r.category, taskId: r.taskId } }), ENTRY_KEYS)
+    if (ok) toast.success(`${entryPreview(r)} · „${r.text}“`)
     return !!ok
   }
 
@@ -140,7 +141,7 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
       toast.error(r.message)
       return false
     }
-    if (r.type !== 'block' && r.type !== 'todo' && r.type !== 'note' && r.type !== 'logEntry') return false
+    if (r.type !== 'block' && r.type !== 'todo' && r.type !== 'note' && r.type !== 'entry') return false
     const assignment = r.type === 'block' ? selected ?? r.assignment : undefined
     if (r.type === 'block' && r.kind === 'work' && !assignment) return false // candidates are shown
 
@@ -151,8 +152,8 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
         : r.type === 'todo'
           ? await todoCreate(r)
           : r.type === 'note'
-            ? await newNote(r.title, { kind: r.kind, taskId: r.taskId })
-            : await logEntryCreate(r)
+            ? await newNote(r.title)
+            : await entryCreate(r)
       if (ok) text.value = ''
       return ok
     }

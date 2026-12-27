@@ -216,32 +216,32 @@ describe('parseQuickInput - note', () => {
     expect(parse('n')).toMatchObject({ type: 'error' })
   })
 
-  it('nm / np / ni set the kind', () => {
-    expect(parse('nm Wochenmeeting')).toEqual({ type: 'note', kind: 'meeting', title: 'Wochenmeeting' })
-    expect(parse('NP Cache läuft voll')).toEqual({ type: 'note', kind: 'problem', title: 'Cache läuft voll' })
-    expect(parse('ni Port ist 8080')).toEqual({ type: 'note', kind: 'info', title: 'Port ist 8080' })
-  })
-
-  it('an exact task key links the task; the rest is the title', () => {
-    expect(parse('np PROJ-123 Cache läuft voll')).toEqual({ type: 'note', kind: 'problem', taskId: 10, title: 'Cache läuft voll' })
-    expect(parse('nm proj-124 Abstimmung')).toMatchObject({ kind: 'meeting', taskId: 11, title: 'Abstimmung' })
-  })
-
-  it('a key without further words uses the task title', () => {
-    expect(parse('ni PROJ-123')).toEqual({ type: 'note', kind: 'info', taskId: 10, title: 'Login-Refactoring' })
-  })
-
-  it('a first word that is no key stays in the title', () => {
-    expect(parse('np Login läuft nicht')).toEqual({ type: 'note', kind: 'problem', title: 'Login läuft nicht' })
-  })
-
-  it('n never matches a key and sets no kind', () => {
+  it('n never matches a key', () => {
     expect(parse('n PROJ-123 foo')).toEqual({ type: 'note', title: 'PROJ-123 foo' })
   })
+})
 
-  it('kind prefix without title and key -> Titel fehlt', () => {
-    expect(parse('np')).toEqual({ type: 'error', message: 'Titel fehlt' })
+describe('parseQuickInput - entry with a category', () => {
+  const prefixes = [['nm', 'meeting'], ['np', 'problem'], ['ni', 'info'], ['ng', 'learned']] as const
+  const withCurrent = { ...ctx, currentTaskId: 10 }
+
+  it.each(prefixes)('%s without a key has no task, even with a current task', (prefix, category) => {
+    expect(parseQuickInput(`${prefix.toUpperCase()} Login läuft nicht`, withCurrent)).toEqual({ type: 'entry', category, taskId: null, text: 'Login läuft nicht' })
   })
+
+  it.each(prefixes)('%s with an exact key links the task', (prefix, category) => {
+    expect(parse(`${prefix} proj-124 Abstimmung`)).toEqual({ type: 'entry', category, taskId: 11, text: 'Abstimmung' })
+  })
+
+  it.each(prefixes)('%s without text -> Text fehlt', (prefix) => {
+    expect(parse(prefix)).toEqual({ type: 'error', message: 'Text fehlt' })
+    expect(parse(`${prefix} PROJ-123`)).toEqual({ type: 'error', message: 'Text fehlt' })
+  })
+
+  it('rejects text over 280 characters', () => {
+    expect(parse(`ng ${'a'.repeat(281)}`)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 280 Zeichen)' })
+  })
+
 })
 
 describe('parseQuickInput - filters and errors', () => {
@@ -287,13 +287,13 @@ describe('parseQuickInput - log entry and task todo', () => {
   const withCurrent = { ...ctx, currentTaskId: 10 }
 
   it('l/s with an exact key (also a closed task)', () => {
-    expect(parse('l PROJ-123 Deployment auf Staging')).toEqual({ type: 'logEntry', taskId: 10, text: 'Deployment auf Staging' })
+    expect(parse('l PROJ-123 Deployment auf Staging')).toEqual({ type: 'entry', category: null, taskId: 10, text: 'Deployment auf Staging' })
     expect(parse('s PROJ-124 Retry-Logik testen')).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', taskId: 11, text: 'Retry-Logik testen' })
-    expect(parse('l OLD-1 Übergabe dokumentiert')).toEqual({ type: 'logEntry', taskId: 13, text: 'Übergabe dokumentiert' })
+    expect(parse('l OLD-1 Übergabe dokumentiert')).toEqual({ type: 'entry', category: null, taskId: 13, text: 'Übergabe dokumentiert' })
   })
 
   it('without a key, uses the current task', () => {
-    expect(parseQuickInput('l Deployment auf Staging', withCurrent)).toEqual({ type: 'logEntry', taskId: 10, text: 'Deployment auf Staging' })
+    expect(parseQuickInput('l Deployment auf Staging', withCurrent)).toEqual({ type: 'entry', category: null, taskId: 10, text: 'Deployment auf Staging' })
     expect(parseQuickInput('s Retry-Logik testen', withCurrent)).toEqual({ type: 'todo', todoKind: 'reminder', horizon: 'near', taskId: 10, text: 'Retry-Logik testen' })
   })
 
@@ -317,7 +317,7 @@ describe('parseQuickInput - log entry and task todo', () => {
   })
 
   it('rejects text over the length limit of the entry kind', () => {
-    expect(parseQuickInput(`l ${'a'.repeat(280)}`, withCurrent)).toMatchObject({ type: 'logEntry' })
+    expect(parseQuickInput(`l ${'a'.repeat(280)}`, withCurrent)).toMatchObject({ type: 'entry' })
     expect(parseQuickInput(`l ${'a'.repeat(281)}`, withCurrent)).toEqual({ type: 'error', message: 'Text zu lang (höchstens 280 Zeichen)' })
   })
 })

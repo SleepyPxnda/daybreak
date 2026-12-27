@@ -134,13 +134,15 @@ export const todo = sqliteTable('todo', {
   index('todo_kind_done_idx').on(t.kind, t.doneAt),
 ])
 
-export const taskLogEntry = sqliteTable('task_log_entry', {
+export const entry = sqliteTable('entry', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  taskId: integer('task_id').notNull().references(() => task.id, { onDelete: 'cascade' }),
   text: text('text').notNull(),
+  category: text('category', { enum: ['problem', 'learned', 'info', 'meeting'] }),
+  taskId: integer('task_id').references(() => task.id, { onDelete: 'cascade' }),
   createdAt: createdAt(),
 }, t => [
-  index('task_log_entry_task_created_idx').on(t.taskId, t.createdAt),
+  index('entry_created_idx').on(t.createdAt),
+  index('entry_task_created_idx').on(t.taskId, t.createdAt),
 ])
 
 export const note = sqliteTable('note', {

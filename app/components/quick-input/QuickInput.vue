@@ -2,11 +2,14 @@
 import { CornerDownLeft } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import type { QuickInputAssignment } from '#shared/utils/quickInput'
+import EntryCategoryIcon from '~/components/entries/EntryCategoryIcon.vue'
 
 // Quick input line on the today page; logic in useQuickInput
 const props = defineProps<{ date: string }>()
 
 const { text, result, preview, assignmentText, candidateLabel, running, run } = useQuickInput(() => props.date)
+
+const entryCategory = computed(() => (result.value.type === 'entry' ? result.value.category : null))
 
 const candidates = computed<QuickInputAssignment[]>(() => (result.value.type === 'block' ? result.value.candidates : undefined) ?? [])
 const dismissed = ref(false)
@@ -121,6 +124,7 @@ function escape() {
     </div>
 
     <p class="h-5 truncate text-[13px] leading-5" :class="feedback?.class" :title="feedback ? `${feedback.text}${feedback.note ?? ''}` : undefined">
+      <EntryCategoryIcon v-if="entryCategory" :category="entryCategory" class="mr-1.5 inline size-3.5 align-[-2px]" />
       {{ feedback?.text }}<span v-if="feedback?.note" class="text-muted-foreground">{{ feedback.note }}</span>
     </p>
   </div>

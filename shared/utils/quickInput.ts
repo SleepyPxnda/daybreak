@@ -1,14 +1,14 @@
 import type { BlockKind, BlockStatus } from './blocks'
-import type { NoteKind } from './notes'
 import type { TodoHorizon, TodoKind } from './todos'
 import { TODO_TEXT_MAX_LENGTH } from './todos'
 import type { IsoDate } from './time'
 import { isIsoDate, addDays, GRID_MIN, DAY_MIN, weekday } from './time'
 import { normalizeForComparison } from './text'
-import { TASK_LOG_TEXT_MAX_LENGTH } from './taskLog'
+import type { EntryCategory } from './entries'
+import { ENTRY_TEXT_MAX_LENGTH } from './entries'
 
 // Quick input - pure parser, writes nothing.
-// Book/plan time, breaks, reminders (t), waiting-for (w), notes (n).
+// Book/plan time, breaks, reminders (t), waiting-for (w), entries (l, nm, np, ni, ng), notes (n).
 
 export interface QuickInputTask {
   id: number
@@ -67,19 +67,15 @@ export interface QuickInputTodo {
   cutoffDate?: IsoDate
 }
 
-/** `n title`, `nm|np|ni [key] title` - new note, opens the editor */
 export interface QuickInputNote {
   type: 'note'
   title: string
-  kind?: NoteKind
-  /** Only for the kind prefixes: first word was an exact task key */
-  taskId?: number
 }
 
-/** `l text` - new log entry on the given or current task */
-export interface QuickInputLogEntry {
-  type: 'logEntry'
-  taskId: number
+export interface QuickInputEntry {
+  type: 'entry'
+  category: EntryCategory | null
+  taskId: number | null
   text: string
 }
 
@@ -90,9 +86,9 @@ export type QuickInputResult =
   | QuickInputBlock
   | QuickInputTodo
   | QuickInputNote
-  | QuickInputLogEntry
+  | QuickInputEntry
 
-const NOTE_KIND_PREFIXES: Record<string, NoteKind> = { nm: 'meeting', np: 'problem', ni: 'info' }
+const ENTRY_CATEGORY_PREFIXES: Record<string, EntryCategory> = { nm: 'meeting', np: 'problem', ni: 'info', ng: 'learned' }
 
 /** Exact task key match (case-insensitive), closed tasks included. */
 function matchTaskKey(word: string | undefined, tasks: QuickInputTask[]): QuickInputTask | undefined {
@@ -102,16 +98,20 @@ function matchTaskKey(word: string | undefined, tasks: QuickInputTask[]): QuickI
 
 const noCurrentTask = (prefix: string) => `Keine aktuelle Aufgabe – Kürzel voranstellen (z. B. ${prefix} GB-114 …)`
 
-/** `l [key] text` - log entry on the given or current task; without more words it stays a search. */
-function parseLogEntry(words: string[], ctx: QuickInputContext): QuickInputLogEntry | { type: 'error', message: string } {
+function entryFrom(category: EntryCategory | null, taskId: number | null, words: string[]): QuickInputEntry | { type: 'error', message: string } {
+  const text = words.join(' ').trim()
+  if (!text) return { type: 'error', message: 'Text fehlt' }
+  if (text.length > ENTRY_TEXT_MAX_LENGTH) return { type: 'error', message: `Text zu lang (höchstens ${ENTRY_TEXT_MAX_LENGTH} Zeichen)` }
+  return { type: 'entry', category, taskId, text }
+}
+
+function parseCurrentTaskEntry(words: string[], ctx: QuickInputContext): QuickInputEntry | { type: 'error', message: string } {
   const [first, ...after] = words
   const perKey = matchTaskKey(first, ctx.tasks)
   const taskId = perKey ? perKey.id : ctx.currentTaskId ?? null
-  const text = (perKey ? after : words).join(' ').trim()
-  if (!text) return { type: 'error', message: 'Text fehlt' }
-  if (text.length > TASK_LOG_TEXT_MAX_LENGTH) return { type: 'error', message: `Text zu lang (höchstens ${TASK_LOG_TEXT_MAX_LENGTH} Zeichen)` }
-  if (taskId === null) return { type: 'error', message: noCurrentTask('l') }
-  return { type: 'logEntry', taskId, text }
+  const parsed = entryFrom(null, taskId, perKey ? after : words)
+  if (parsed.type === 'entry' && taskId === null) return { type: 'error', message: noCurrentTask('l') }
+  return parsed
 }
 
 const TODO_PREFIXES: Record<string, { kind: TodoKind, horizon?: TodoHorizon }> = {
@@ -272,7 +272,7 @@ export function parseQuickInput(input: string, ctx: QuickInputContext): QuickInp
   }
 
   const prefixWord = normalizeForComparison(words[0]!)
-  if (prefixWord === 'l' && words.length > 1) return parseLogEntry(words.slice(1), ctx)
+  if (prefixWord === 'l' && words.length > 1) return parseCurrentTaskEntry(words.slice(1), ctx)
   if (prefixWord === 's' && words.length > 1) return parseTaskTodo(words.slice(1), ctx)
 
   if (normalizeForComparison(words[0]!) === 'n') {
@@ -280,13 +280,11 @@ export function parseQuickInput(input: string, ctx: QuickInputContext): QuickInp
     return title ? { type: 'note', title } : { type: 'error', message: 'Titel fehlt' }
   }
 
-  const noteKind = NOTE_KIND_PREFIXES[normalizeForComparison(words[0]!)]
-  if (noteKind) {
-    const [first, ...after] = words.slice(1)
-    const perKey = matchTaskKey(first, ctx.tasks)
-    if (perKey) return { type: 'note', kind: noteKind, taskId: perKey.id, title: after.join(' ') || perKey.title }
-    const title = words.slice(1).join(' ')
-    return title ? { type: 'note', kind: noteKind, title } : { type: 'error', message: 'Titel fehlt' }
+  const category = ENTRY_CATEGORY_PREFIXES[prefixWord]
+  if (category) {
+    const rest = words.slice(1)
+    const perKey = matchTaskKey(rest[0], ctx.tasks)
+    return entryFrom(category, perKey?.id ?? null, perKey ? rest.slice(1) : rest)
   }
 
   let kind: BlockKind = 'work'

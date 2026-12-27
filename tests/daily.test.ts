@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildTodayPlan, buildUpcoming, buildYesterday, dailyNoteTitle, dueTodos, lastWorkday, openTodoGroups, upcomingDays } from '../shared/utils/daily'
+import { buildTodayPlan, buildUpcoming, buildYesterday, dueTodos, lastWorkday, openTodoGroups, upcomingDays } from '../shared/utils/daily'
 import type { DailyPlanBlockBasis, DailyUpcomingEventBasis } from '../shared/utils/daily'
 import { isoToBerlinDay } from '../shared/utils/time'
+import { entriesOfDay } from '../shared/utils/entries'
 import type { TodoBasis } from '../shared/utils/todos'
 
 const settings = { targetPerDayMin: 480, workdays: [1, 2, 3, 4, 5], federalState: 'BW' }
@@ -32,7 +33,7 @@ describe('lastWorkday', () => {
 })
 
 describe('buildYesterday', () => {
-  it('merges block, steps, log entries and a close of the same task into one row in time order; an account-only block is its own row, ordered by first activity', () => {
+  it('merges block, steps, entries and a close of the same task into one row in time order; an account-only block is its own row, ordered by first activity', () => {
     const rows = buildYesterday({
       date: '2026-12-18',
       blocks: [
@@ -44,8 +45,8 @@ describe('buildYesterday', () => {
         { taskId: 1, text: 'Step A', doneAt: '2026-12-17T23:30:00.000Z', comment: 'c1' }, // 00:30 Berlin -> 18.12.
         { taskId: 1, text: 'Step B', doneAt: '2026-12-17T22:30:00.000Z', comment: null }, // 23:30 Berlin -> 17.12., excluded
       ],
-      logEntries: [
-        { taskId: 1, text: 'Log 1', createdAt: '2026-12-18T10:00:00.000Z' },
+      entries: [
+        { taskId: 1, category: 'learned', text: 'Log 1', createdAt: '2026-12-18T10:00:00.000Z' },
       ],
       closedTasks: [
         { id: 1, key: 'T-1', title: 'Task One', accountId: 5, closedAt: '2026-12-18T12:00:00.000Z' },
@@ -70,7 +71,7 @@ describe('buildYesterday', () => {
         closed: true,
         items: [
           { kind: 'todo', time: '2026-12-17T23:30:00.000Z', text: 'Step A', comment: 'c1' },
-          { kind: 'logEntry', time: '2026-12-18T10:00:00.000Z', text: 'Log 1' },
+          { kind: 'entry', time: '2026-12-18T10:00:00.000Z', text: 'Log 1', category: 'learned' },
         ],
       },
       { kind: 'account', id: 2, key: null, title: 'Account Two', accountColor: 'sky', closed: false, items: [] },
@@ -107,7 +108,7 @@ describe('buildYesterday with loose todos', () => {
         { taskId: null, text: 'Earlier', doneAt: '2026-12-18T07:00:00.000Z', comment: null },
         { taskId: null, text: 'Other day', doneAt: '2026-12-16T07:00:00.000Z', comment: null },
       ],
-      logEntries: [],
+      entries: [],
       closedTasks: [],
       tasks: [{ id: 1, key: 'T-1', title: 'Task One', accountId: 5, closedAt: null }],
       accounts: [{ id: 5, name: 'Account Five', color: 'mint' }],
@@ -117,6 +118,45 @@ describe('buildYesterday with loose todos', () => {
       ['task', 'Task One', []],
       ['loose', 'Ohne Aufgabe', ['Earlier', 'Later']],
     ])
+  })
+})
+
+describe('buildYesterday with entries', () => {
+  const task = { id: 1, key: 'T-1', title: 'Task One', accountId: 5, closedAt: null }
+  const rows = buildYesterday({
+    date: '2026-12-18',
+    blocks: [],
+    todos: [
+      { taskId: 1, text: 'Todo 12:00', doneAt: '2026-12-18T11:00:00.000Z', comment: null },
+      { taskId: null, text: 'Lose Todo 13:00', doneAt: '2026-12-18T12:00:00.000Z', comment: null },
+    ],
+    entries: [
+      { taskId: 1, category: 'problem', text: 'Entry 13:00', createdAt: '2026-12-18T12:00:00.000Z' },
+      { taskId: 1, category: null, text: 'Entry 09:00', createdAt: '2026-12-18T08:00:00.000Z' },
+      { taskId: null, category: 'meeting', text: 'Lose Entry 10:00', createdAt: '2026-12-18T09:00:00.000Z' },
+      { taskId: null, category: null, text: 'Heute', createdAt: '2026-12-18T23:30:00.000Z' },
+    ],
+    closedTasks: [],
+    tasks: [task],
+    accounts: [{ id: 5, name: 'Account Five', color: 'mint' }],
+  }, isoToBerlinDay)
+
+  it('merges entries and done todos of a task in time order and collects entries without a task in "Ohne Aufgabe"', () => {
+    expect(rows.map(row => [row.title, row.items.map(item => item.text)])).toEqual([
+      ['Task One', ['Entry 09:00', 'Todo 12:00', 'Entry 13:00']],
+      ['Ohne Aufgabe', ['Lose Entry 10:00', 'Lose Todo 13:00']],
+    ])
+  })
+})
+
+describe('today\'s entries section', () => {
+  it('lists only the entries of today, oldest first', () => {
+    const entries = [
+      { text: 'Nachmittag', createdAt: '2026-12-19T14:00:00.000Z' },
+      { text: 'Gestern', createdAt: '2026-12-18T10:00:00.000Z' },
+      { text: 'Kurz nach Mitternacht', createdAt: '2026-12-18T23:10:00.000Z' },
+    ]
+    expect(entriesOfDay(entries, '2026-12-19', isoToBerlinDay).map(entry => entry.text)).toEqual(['Kurz nach Mitternacht', 'Nachmittag'])
   })
 })
 
@@ -180,13 +220,6 @@ describe('dueTodos', () => {
       { ...openTodo(4, 1), kind: 'waiting_for' as const, followUpDate: '2026-12-10' },
     ]
     expect(dueTodos(todos, '2026-12-18', [1]).map(t => t.id)).toEqual([2, 3, 4])
-  })
-})
-
-describe('dailyNoteTitle', () => {
-  it('formats the title from the date', () => {
-    expect(dailyNoteTitle('2026-12-21')).toBe('Daily 21.12.')
-    expect(dailyNoteTitle('2026-01-05')).toBe('Daily 5.1.')
   })
 })
 

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { CircleCheck, MessageSquare } from '@lucide/vue'
+import { CircleCheck } from '@lucide/vue'
 import type { DailyYesterdayRow } from '#shared/utils/daily'
+import { isoToBerlinMinutes } from '#shared/utils/time'
+import EntryCategoryIcon from '~/components/entries/EntryCategoryIcon.vue'
 
 const props = defineProps<{ date: string | null, rows: DailyYesterdayRow[] }>()
 
@@ -45,7 +47,10 @@ const headerDate = computed(() => (props.date ? format(toDate(props.date), 'EEEE
         </div>
         <div v-for="(item, index) in row.items" :key="index" class="mt-1 flex items-start gap-2.5 py-0.5 pl-[22px] text-sm">
           <CircleCheck v-if="item.kind === 'todo'" class="mt-0.5 size-4 shrink-0 text-positive" />
-          <MessageSquare v-else class="mt-0.5 size-4 shrink-0 text-primary" />
+          <template v-else>
+            <span class="w-10 shrink-0 font-mono text-[13px] leading-5 text-muted-foreground">{{ formatTime(isoToBerlinMinutes(item.time)) }}</span>
+            <EntryCategoryIcon :category="item.category" class="mt-0.5" />
+          </template>
           <span class="min-w-0 flex-1 wrap-anywhere">
             {{ item.text }}
             <span v-if="item.kind === 'todo' && item.comment" class="block text-[13px] text-muted-foreground">{{ item.comment }}</span>

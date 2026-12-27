@@ -16,7 +16,11 @@ import {
   StickyNote,
   Sunrise,
 } from '@lucide/vue'
+import { format } from 'date-fns'
 import type { TodoKind } from '#shared/utils/todos'
+import type { EntryCategory } from '#shared/utils/entries'
+import { isoToBerlinDay } from '#shared/utils/time'
+import EntryCategoryIcon from '~/components/entries/EntryCategoryIcon.vue'
 
 // Global command palette: Ctrl/Cmd + K from any page - quick input, search, navigation.
 // Filters by itself (ListboxFilter instead of CommandInput) so action and search results are not filtered away.
@@ -50,6 +54,7 @@ interface SearchResult {
   accounts: { id: number, name: string, color: string, status: string }[]
   notes: { id: number, title: string, pinned: boolean }[]
   todos: { id: number, kind: TodoKind, text: string, person: string | null }[]
+  entries: { id: number, text: string, category: EntryCategory | null, createdAt: string }[]
 }
 const hit = ref<SearchResult | null>(null)
 const searchText = computed(() => (result.value.type === 'search' ? result.value.text : ''))
@@ -94,6 +99,13 @@ async function openPage(to: string) {
   await navigateTo(to)
 }
 
+const entryDate = (createdAt: string) => format(toDate(isoToBerlinDay(createdAt)), 'd.M.yyyy')
+
+function openEntryDay(createdAt: string) {
+  const day = isoToBerlinDay(createdAt)
+  return openPage(day === todayDate.value ? '/' : `/?date=${day}`)
+}
+
 async function runAndClose(selected?: Parameters<typeof run>[0]) {
   if (await run(selected)) open.value = false
 }
@@ -104,7 +116,7 @@ async function runAndClose(selected?: Parameters<typeof run>[0]) {
  */
 function interceptEnter(e: KeyboardEvent) {
   const r = result.value
-  const unique = r.type === 'todo' || r.type === 'note' || r.type === 'error' || (r.type === 'block' && !r.candidates)
+  const unique = r.type === 'todo' || r.type === 'note' || r.type === 'entry' || r.type === 'error' || (r.type === 'block' && !r.candidates)
   if (!unique) return
   e.preventDefault()
   e.stopPropagation()
@@ -177,8 +189,15 @@ function interceptEnter(e: KeyboardEvent) {
             <span class="truncate">{{ t.text }}</span>
           </CommandItem>
         </CommandGroup>
+        <CommandGroup v-if="hit.entries.length" heading="Einträge">
+          <CommandItem v-for="entry in hit.entries" :key="`entry-${entry.id}`" :value="`entry-${entry.id}`" @select="openEntryDay(entry.createdAt)">
+            <EntryCategoryIcon :category="entry.category" />
+            <span class="min-w-0 flex-1 truncate">{{ entry.text }}</span>
+            <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ entryDate(entry.createdAt) }}</span>
+          </CommandItem>
+        </CommandGroup>
         <p
-          v-if="!hit.tasks.length && !hit.accounts.length && !hit.notes.length && !hit.todos.length && !pages.length"
+          v-if="!hit.tasks.length && !hit.accounts.length && !hit.notes.length && !hit.todos.length && !hit.entries.length && !pages.length"
           class="px-3 py-6 text-center text-sm text-muted-foreground"
         >
           Nichts gefunden.

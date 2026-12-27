@@ -14,10 +14,13 @@ const { data: openTodos } = useOpenTodos()
 const { data: tasks } = useAllTasks()
 const { data: accounts } = useAccounts()
 
+const addedToTaskIds = useAddedTodoTaskIds()
+
 const grouped = computed(() => groupTodosForToday({
   todos: openTodos.value as TodoRow[],
   blocks: todayBlocks.value,
   currentTaskId: currentTaskId.value,
+  addedToTaskIds: addedToTaskIds.value,
   today: todayDate.value,
 }))
 

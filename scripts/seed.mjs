@@ -50,7 +50,7 @@ const dayType = Object.fromEntries(dayRows.map(t => [t.date, t]))
 // --- Wipe ---
 // Order respects foreign keys
 await client.batch([
-  ...['block', 'template_exception', 'template', 'todo', 'note', 'task', 'account', 'day', 'vacation_entitlement', 'settings']
+  ...['block', 'template_exception', 'template', 'todo', 'note', 'entry', 'task', 'account', 'day', 'vacation_entitlement', 'settings']
     .map(t => `DELETE FROM ${t}`),
   'DELETE FROM sqlite_sequence',
 ], 'write')
@@ -194,11 +194,13 @@ function previousWorkday(d) {
 }
 const yesterday = previousWorkday(today)
 
-// --- Task log entries ---
-await insert('task_log_entry', [
-  { task_id: 2, text: 'Doku von Stripe gelesen, v2 schickt Events gebündelt', created_at: iso(yesterday, 540) },
-  { task_id: 2, text: 'Staging-Config fehlt noch, Ticket bei Ops angefragt', created_at: iso(yesterday, 990) },
+// --- Entries ---
+await insert('entry', [
+  { task_id: 2, category: 'info', text: 'Doku von Stripe gelesen, v2 schickt Events gebündelt', created_at: iso(yesterday, 540) },
+  { task_id: 2, category: 'problem', text: 'Staging-Config fehlt noch, Ticket bei Ops angefragt', created_at: iso(yesterday, 990) },
+  { category: 'meeting', text: 'Sprint-Review: Rechnungslayout kommt erst im Januar', created_at: iso(yesterday, 930) },
   { task_id: 2, text: 'Mit Jana geklärt: alte Route bleibt bis Januar aktiv', created_at: iso(today, 560) },
+  { category: 'learned', text: 'SQLite prüft Typen nur in STRICT-Tabellen', created_at: iso(today, 625) },
 ])
 
 // --- Todos ---
