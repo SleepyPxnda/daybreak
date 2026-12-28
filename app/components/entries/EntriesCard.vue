@@ -4,11 +4,11 @@ import { toast } from 'vue-sonner'
 import { ENTRY_TEXT_MAX_LENGTH, ENTRY_TOO_LONG_MESSAGE } from '#shared/utils/entries'
 import { TODO_TEXT_MAX_LENGTH } from '#shared/utils/todos'
 import type { EditableEntry } from '~/composables/useEntries'
+import TaskSelect from '~/components/TaskSelect.vue'
 import EntryCategoryToggle from './EntryCategoryToggle.vue'
 import EntryDialog from './EntryDialog.vue'
 import EntryLine from './EntryLine.vue'
 import EntryMenu from './EntryMenu.vue'
-import EntryTaskSelect from './EntryTaskSelect.vue'
 
 const props = defineProps<{ date: string }>()
 
@@ -80,7 +80,7 @@ function edit(entry: EditableEntry) {
         class="h-9 min-w-0 flex-[1_1_20rem] rounded-md"
       />
       <EntryCategoryToggle v-model="choice" with-todo />
-      <EntryTaskSelect v-model="taskId" class="max-w-full min-w-40 flex-1" />
+      <TaskSelect v-model="taskId" class="max-w-full min-w-40 flex-1" />
       <Button type="submit" class="h-9 shrink-0">
         Speichern
       </Button>

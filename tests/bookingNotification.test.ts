@@ -56,7 +56,8 @@ describe('checkBookingNotification', () => {
   it('notifies about missing time from end of day on', () => {
     const e = withOverrides({ currentMinute: 990, blocks: [booked(480, 855)] })
     expect(e?.kind).toBe('end_of_day')
-    expect(e?.text).toContain('6:15 von 8:00')
+    expect(e?.title).toBe('Feierabend')
+    expect(e?.text).toBe('Heute 6:15 von 8:00 gebucht – Rest nachtragen?')
   })
 
   it('notifies at most twice at end of day: at the time and one hour later', () => {

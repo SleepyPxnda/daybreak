@@ -7,7 +7,7 @@ Browser notifications that remind you to book when too little has been entered t
 - Turn on **Settings → "Browser-Erinnerungen ans Buchen"**. The browser asks for permission; if it is denied, the switch stays off.
 - **Erinnern nach (Stunden ohne Buchung)** (notify after hours without a booking) – default 2 h.
 - **Feierabend-Erinnerung ab** (end-of-day notification from) – default 16:30.
-- A click on a notification brings daybreak to the front and opens "Heute"; the end-of-day notification opens the **day closing** directly (`/?dayClosing=1`).
+- A click on a notification brings daybreak to the front and opens "Heute".
 
 ## Business rules & decisions
 
@@ -15,7 +15,7 @@ The rules are a pure function `checkBookingNotification` in `shared/utils/bookin
 
 - Only on days with a **target > 0** (no weekend, holiday, vacation, sick) and only as long as **booked < target**.
 - **Gap:** if the end of the last *booked* block (or the work start, if nothing is booked yet) is at least the set interval ago → "Seit 11:15 nichts gebucht – kurz nachtragen?". After that, the earliest again after another interval. Planned blocks do not count.
-- **End of day:** from the set time of day → "Heute 6:15 von 8:00 gebucht – Tagesabschluss machen?". At most twice: at that time and one hour later. From the end of day on, there are no more gap notifications.
+- **End of day:** from the set time of day → "Heute 6:15 von 8:00 gebucht – Rest nachtragen?". At most twice: at that time and one hour later. From the end of day on, there are no more gap notifications.
 - Booking later resolves the condition by itself – no "done", no snooze.
 - If daybreak is currently in the foreground (visible + focused), **no** notification is shown, but the notification counts as done.
 - Deliberately **only with an open tab** (Notification API + timer, check every 5 min). No service worker / web push.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- "Heute" is slimmer: the quick input line, "Wie gestern" and the day closing (including "Plan übernehmen" and the `/?dayClosing=1` link) are gone. Quick input stays in `Ctrl+K`, and a planned block is still booked with a right click. The end-of-day notification is now titled "Feierabend" and opens "Heute".
+- Select fields look and open the same everywhere: the list opens below the field with even padding, and choosing a task or an account uses the same select with account colour and task key on every page.
+
 ## v1.12.0 · 2026-12-28
 
 - New day entries: a short line with a time, an optional category (Problem, Gelernt, Info, Meeting) and an optional task, written in the "Einträge" card on "Heute" or with `nm`/`np`/`ni`/`ng` (these no longer create notes), shown on "Daily" and in the task history, and found by `Ctrl+K`. They replace the task log and the "Daily-Notiz" field; daily notes written so far stay under "Notizen". A database migration turns every log entry into an entry, so make a backup before updating.

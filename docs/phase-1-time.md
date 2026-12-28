@@ -1,6 +1,6 @@
 # Phase 1 – Time (core)
 
-Accounts & tasks, timeline, quick input for time, hours balance, day closing, recurring blocks.
+Accounts & tasks, timeline, quick input for time, hours balance, recurring blocks.
 
 ## Usage
 
@@ -26,10 +26,12 @@ Accounts & tasks, timeline, quick input for time, hours balance, day closing, re
   | schedule a task | drag from "Aufgaben in Arbeit" (tasks in progress) onto the timeline → 1-hour block |
 
   Everything snaps to the 15-minute grid. Overlaps are marked red while dragging and are not saved. Planned blocks are hatched, breaks gray; the now line shows the current time.
-- Below that the progress "Gebucht x / Soll" (booked x / target) with "geplant" (planned), the **quick input** and the buttons **Wie gestern** (copy yesterday) and **Tagesabschluss** (day closing).
+- Below that the progress "Gebucht x / Soll" (booked x / target) with "geplant" (planned).
 - **Cards below the timeline:** tasks in progress (as well as reminders and waiting-for from phase 2 and pinned notes from phase 3).
 
 ### Quick input (time)
+
+Typed in the command palette (`Strg+K`), which books on the day shown on "Heute", otherwise on today.
 
 | Input | Result |
 |---|---|
@@ -41,11 +43,7 @@ Accounts & tasks, timeline, quick input for time, hours balance, day closing, re
 | `p 30m` | break |
 | `plan 5h PROJ-123 morgen` | planned for tomorrow (`mo`…`so`, `heute`, `gestern`, `übermorgen`, `2026-10-01`) |
 
-Durations: `2h`, `1.5h`, `1,5h`, `1h30`, `45m`, `90m`, `30min`. Time ranges: `9:00-10:30`, `9-10`. A reserved line below the input always shows the live preview, an error or the search hint, never shifting the timeline; Enter confirms, Esc clears. Several matches → a popover below the input lists every candidate (account colour, task key, title); arrow keys move the highlight, Enter books the highlighted one, a first Esc closes the popover and keeps the text, a second Esc clears.
-
-### Day closing & "Wie gestern"
-- **Day closing** (sheet): gap to the target, adopt planned blocks one by one or all ("übernehmen" → booked), quick booking: enter a duration (prefilled with the gap) and click the chip of a recently booked task/account.
-- **Wie gestern** (copy yesterday): copies the booked blocks of the last day with bookings (at most 7 days back) as *planned*; occupied time ranges are skipped.
+Durations: `2h`, `1.5h`, `1,5h`, `1h30`, `45m`, `90m`, `30min`. Time ranges: `9:00-10:30`, `9-10`. The palette previews what Enter will do or shows the error. Several matches are listed as candidates to choose from.
 
 ### Settings (`/settings`)
 - Target per day, workdays, federal state (holidays), work start (for the "next free slot"), visible timeline range, hours balance start date and start balance.
@@ -106,9 +104,9 @@ Long titles (also without spaces) widened dialogs and tables. Rule now: **lists,
 - `AssignmentPicker` (block, template, reminder and note dialog): value in the trigger with `truncate` + `contain-inline-size` so it does not stretch the dialog; dropdown at most 36rem wide, entries truncated.
 - Accounts table: the title column wraps (instead of the `whitespace-nowrap` of the shadcn cell); account name in the header truncated.
 - Task detail page: the heading wraps, buttons stay beside it.
-- Command palette, quick-input matches, day-closing chips and planned blocks, reminder reference, "tasks in progress": truncated with a tooltip.
-- **Cause of "text disappears hard behind the card edge":** a `grid` without explicit columns has an `auto` column that takes non-wrapping text at full width – the card then clips, and the ellipsis and the right column (hours) are missing. Rule: grids with single-line texts get **`grid-cols-1`** (= `minmax(0, 1fr)`), set on page columns, card contents, the todo list, day closing, overview.
-- **Soft fade-out:** the utility `fade-end` (`main.css`) fades titles that are too long out on the right with a mask instead of "…" – only on elements that fill the row (tasks in progress, pinned notes, planned blocks in the day closing, notes of the task). Narrow elements (chips, palette) keep the ellipsis, otherwise short text would fade at the end too.
+- Command palette, reminder reference, "tasks in progress": truncated with a tooltip.
+- **Cause of "text disappears hard behind the card edge":** a `grid` without explicit columns has an `auto` column that takes non-wrapping text at full width – the card then clips, and the ellipsis and the right column (hours) are missing. Rule: grids with single-line texts get **`grid-cols-1`** (= `minmax(0, 1fr)`), set on page columns, card contents, the todo list, overview.
+- **Soft fade-out:** the utility `fade-end` (`main.css`) fades titles that are too long out on the right with a mask instead of "…" – only on elements that fill the row (tasks in progress, pinned notes, notes of the task). Narrow elements (chips, palette) keep the ellipsis, otherwise short text would fade at the end too.
 - "Tasks in progress": the drag handle sits in the card padding and no longer takes space on the left.
 
 ## Data model & API
@@ -125,8 +123,6 @@ Tables: `account`, `task`, `block` (+ `templateId`), `template` (+ `name`, migra
 | `GET /api/blocks?from&to` | blocks with display info; materializes templates, returns `conflicts` |
 | `POST /api/blocks` | with `start`+`end` **or** `duration` (→ next free slot) |
 | `PATCH/DELETE /api/blocks/:id`, `POST /api/blocks/:id/split` | overlap → 409 |
-| `POST /api/blocks/book-planned` | planned blocks of a day (or `ids`) → booked |
-| `POST /api/blocks/copy-yesterday`, `GET /api/blocks/recent?date` | copy yesterday, day-closing suggestions |
 | `GET /api/days?from&to`, `PUT /api/days/:date` | day info; only deviations are stored |
 | `GET/POST /api/templates`, `PATCH/DELETE /api/templates/:id` | templates |
 | `GET /api/balance?today` | balance up to yesterday + actual/target/planned today |

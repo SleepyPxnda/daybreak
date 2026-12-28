@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow"></a>
 </p>
 
-![Today: timeline, quick input and todos](docs/screenshots/today.jpg)
+![Today: timeline, todos and entries](docs/screenshots/today.jpg)
 
 Daybreak replaces slips of paper, Excel timesheets and the three note apps you would otherwise keep open side by side. Plan the day in the morning, open the "Daily" page for the stand-up, book by keyboard during the day, close the day in the evening. At the end of the month, the hours per account are ready to be transferred into the company tool.
 
@@ -22,7 +22,7 @@ Daybreak replaces slips of paper, Excel timesheets and the three note apps you w
 ## Features
 
 - **Daily** (`/daily`): a stand-up dashboard with what was done on the last working day (done todos and entries), today's entries and plan with open todos grouped by task (tick them or add one with the "Todo" button) and other due todos and waiting-for items, a "Kommende Tage" strip with the next 7 working days (holidays, absences, number of meetings, due items; click a day for its meetings) and the next vacation.
-- **Today** (`/`): day timeline on a 15-minute grid: drag, plan, book and split blocks; "Wie gestern" (copy yesterday) and day closing. A "Todos" card shows the open todos of the current task, of the other tasks planned today and the loose ones; add, assign, tick and drag them onto the timeline there.
+- **Today** (`/`): day timeline on a 15-minute grid: drag, plan, book and split blocks. A "Todos" card shows the open todos of the current task, of the other tasks planned today and the loose ones; add, assign, tick and drag them onto the timeline there.
 - **Entries** (`/`): short lines about the day in the "Einträge" card, with an optional category (Problem, Gelernt, Info, Meeting) and task; the fifth choice "Todo" saves a todo instead. `Ctrl+K` finds them. Quick input: `ng Index fehlte` (learned), `np GB-114 Cache läuft voll` (problem), also `ni` and `nm`.
 - **Quick input** (`Ctrl+K` / `⌘K`): book, plan, create todos, search and navigate with short commands, e.g. `2h GB-114 Review`, `9:00-10:30 mtg`, `plan 3h KP-57 morgen`, `t GB-114 Review nachreichen`, `tl Steuer machen`; the preview sits in a fixed line, so nothing below jumps while typing.
 - **Accounts & tasks** (`/accounts`): account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time, their own todos with an optional comment per done todo, shown as progress (`<done>/<total>`) in the task list, and a "Verlauf" card with the full history (entries, done todos, linked notes, created/closed), newest first and grouped by day. Quick input: `l <text>` for an entry on the current task, `s <text>` for a todo on the current task.

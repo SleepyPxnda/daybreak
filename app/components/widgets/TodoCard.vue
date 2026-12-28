@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { groupTodosForToday } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
+import TaskSelect from '~/components/TaskSelect.vue'
 import TaskGroupHeader from '~/components/todos/TaskGroupHeader.vue'
 import TodoAddField from '~/components/todos/TodoAddField.vue'
 import TodoDialog from '~/components/todos/TodoDialog.vue'
 import TodoItem from '~/components/todos/TodoItem.vue'
-
-const NO_TASK = 'none'
 
 const todayDate = useToday()
 const { todayBlocks, currentTaskId } = useCurrentTask()
@@ -33,13 +32,11 @@ const groups = computed(() => grouped.value.groups.flatMap((group) => {
 
 const showLoose = computed(() => grouped.value.loose.length > 0 || grouped.value.looseLongCount > 0)
 
-const chosen = ref<string | null>(null)
-const selection = computed({
-  get: () => chosen.value ?? (currentTaskId.value === null ? NO_TASK : String(currentTaskId.value)),
-  set: (value: string) => { chosen.value = value },
+const chosen = ref<number | null>()
+const selectedTaskId = computed({
+  get: () => (chosen.value === undefined ? currentTaskId.value : chosen.value),
+  set: (value: number | null) => { chosen.value = value },
 })
-const selectedTaskId = computed(() => (selection.value === NO_TASK ? null : Number(selection.value)))
-const taskOptions = computed(() => tasks.value.filter(task => task.status === 'open' || String(task.id) === selection.value))
 
 const dialog = ref(false)
 const edited = ref<TodoRow | null>(null)
@@ -58,19 +55,7 @@ function edit(todo: TodoRow) {
       </CardTitle>
     </CardHeader>
     <TodoAddField :task-id="selectedTaskId" class="px-4 py-2.5">
-      <Select v-model="selection">
-        <SelectTrigger class="w-48 rounded-md data-[size=default]:h-8" aria-label="Aufgabe">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem :value="NO_TASK">
-            Ohne Aufgabe
-          </SelectItem>
-          <SelectItem v-for="task in taskOptions" :key="task.id" :value="String(task.id)">
-            {{ task.key ? `${task.key} ` : '' }}{{ task.title }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
+      <TaskSelect v-model="selectedTaskId" class="w-48" />
     </TodoAddField>
 
     <p v-if="!groups.length && !showLoose" class="border-t px-4 py-2.5 text-sm text-muted-foreground">

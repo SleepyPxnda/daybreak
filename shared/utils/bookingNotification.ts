@@ -40,8 +40,8 @@ export function checkBookingNotification(e: BookingNotificationInput): BookingNo
     if (!due) return null
     return {
       kind: 'end_of_day',
-      title: 'Tagesabschluss',
-      text: `Heute ${formatDuration(actual)} von ${formatDuration(e.targetMin)} gebucht – Tagesabschluss machen?`,
+      title: 'Feierabend',
+      text: `Heute ${formatDuration(actual)} von ${formatDuration(e.targetMin)} gebucht – Rest nachtragen?`,
     }
   }
 

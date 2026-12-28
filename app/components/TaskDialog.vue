@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AccountSelect from '~/components/AccountSelect.vue'
+
 interface TaskData {
   id: number
   accountId: number
@@ -15,17 +17,14 @@ const props = defineProps<{
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ saved: [id: number] }>()
 
-const { data: accounts } = useAccounts()
-const activeAccounts = computed(() => accounts.value.filter(account => account.status === 'active' || account.id === props.task?.accountId))
-
-const selectedAccount = ref<string>('')
+const selectedAccount = ref<number | null>(null)
 const key = ref('')
 const title = ref('')
 const estimateHours = ref<number | null | undefined>()
 
 watch(open, (nowOpen) => {
   if (!nowOpen) return
-  selectedAccount.value = String(props.task?.accountId ?? props.accountId ?? '')
+  selectedAccount.value = props.task?.accountId ?? props.accountId ?? null
   key.value = props.task?.key ?? ''
   title.value = props.task?.title ?? ''
   estimateHours.value = props.task?.estimateMin ? props.task.estimateMin / 60 : undefined
@@ -33,7 +32,7 @@ watch(open, (nowOpen) => {
 
 async function save() {
   const body = {
-    accountId: Number(selectedAccount.value),
+    accountId: selectedAccount.value,
     key: key.value,
     title: title.value,
     estimateMin: estimateHours.value ? Math.round(estimateHours.value * 60) : null,
@@ -61,17 +60,7 @@ async function save() {
       <form class="grid gap-4" @submit.prevent="save">
         <div class="grid gap-1.5">
           <Label class="text-xs font-normal text-muted-foreground">Konto</Label>
-          <Select v-model="selectedAccount" required>
-            <SelectTrigger class="w-full rounded-md data-[size=default]:h-9">
-              <SelectValue placeholder="Konto wählen" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="account in activeAccounts" :key="account.id" :value="String(account.id)">
-                <span class="size-2.5 rounded-full" :class="accountColorClasses(account.color).dot" />
-                {{ account.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <AccountSelect v-model="selectedAccount" class="w-full" />
         </div>
         <div class="grid grid-cols-[8rem_1fr] gap-3">
           <div class="grid gap-1.5">

@@ -2,8 +2,8 @@
 import { ENTRY_TEXT_MAX_LENGTH } from '#shared/utils/entries'
 import type { EntryCategory } from '#shared/utils/entries'
 import type { EditableEntry } from '~/composables/useEntries'
+import TaskSelect from '~/components/TaskSelect.vue'
 import EntryCategoryToggle from './EntryCategoryToggle.vue'
-import EntryTaskSelect from './EntryTaskSelect.vue'
 
 const props = defineProps<{ entry: EditableEntry | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -49,7 +49,7 @@ async function save() {
         </div>
         <div class="grid grid-cols-1 gap-1.5">
           <Label class="text-xs font-normal text-muted-foreground">Aufgabe (optional)</Label>
-          <EntryTaskSelect v-model="taskId" class="w-full min-w-0" />
+          <TaskSelect v-model="taskId" class="w-full min-w-0" />
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" @click="open = false">

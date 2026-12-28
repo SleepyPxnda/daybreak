@@ -66,13 +66,15 @@ async function remove() {
         <div class="grid gap-1.5">
           <Label class="text-xs font-normal text-muted-foreground">Art</Label>
           <Select v-model="kind">
-            <SelectTrigger class="w-full rounded-md data-[size=default]:h-9">
+            <SelectTrigger class="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="todoKind in TODO_KINDS" :key="todoKind.kind" :value="todoKind.kind">
-                {{ todoKind.singular }}
-              </SelectItem>
+            <SelectContent position="popper" align="start">
+              <SelectGroup>
+                <SelectItem v-for="todoKind in TODO_KINDS" :key="todoKind.kind" :value="todoKind.kind">
+                  {{ todoKind.singular }}
+                </SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>
@@ -83,13 +85,15 @@ async function remove() {
         <div v-if="kind === 'reminder'" class="grid gap-1.5">
           <Label class="text-xs font-normal text-muted-foreground">Horizont</Label>
           <Select v-model="horizon">
-            <SelectTrigger class="w-full rounded-md data-[size=default]:h-9">
+            <SelectTrigger class="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="option in HORIZON_OPTIONS" :key="option.horizon" :value="option.horizon">
-                {{ option.label }}
-              </SelectItem>
+            <SelectContent position="popper" align="start">
+              <SelectGroup>
+                <SelectItem v-for="option in HORIZON_OPTIONS" :key="option.horizon" :value="option.horizon">
+                  {{ option.label }}
+                </SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>

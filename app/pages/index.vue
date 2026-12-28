@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
 import { de } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, ClipboardCheck, Copy, TriangleAlert } from '@lucide/vue'
-import { toast } from 'vue-sonner'
+import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/vue'
 import DayTimeline from '~/components/timeline/DayTimeline.vue'
 import BlockDialog from '~/components/timeline/BlockDialog.vue'
 import CalendarConflictsDialog from '~/components/timeline/CalendarConflictsDialog.vue'
-import QuickInput from '~/components/quick-input/QuickInput.vue'
 import DaySetting from '~/components/widgets/DaySetting.vue'
 import WorkLocationToggle from '~/components/widgets/WorkLocationToggle.vue'
 import EntriesCard from '~/components/entries/EntriesCard.vue'
@@ -57,27 +55,6 @@ function switchDay(days: number) {
   const destination = addDays(date.value, days)
   navigateTo({ query: destination === todayDate.value ? {} : { date: destination } })
 }
-
-// --- Same as yesterday / day closing --------------------------------------
-async function copyYesterday() {
-  const r = await runAction(() => api<{ source: string | null, created: unknown[], skipped: number }>(
-    '/api/blocks/copy-yesterday', { method: 'POST', body: { date: date.value } },
-  ), DAY_KEYS)
-  if (!r) return
-  if (!r.source) return void toast.info('Keine gebuchten Blöcke in den letzten 7 Tagen gefunden.')
-  toast.success(`${r.created.length} Blöcke vom ${format(toDate(r.source), 'EEE d.M.', { locale: de })} als geplant übernommen${r.skipped ? ` (${r.skipped} übersprungen – Zeit belegt)` : ''}.`)
-}
-
-const closing = ref(false)
-// Clicking the end-of-day notification opens the day closing via ?dayClosing=1
-// Client only: during SSR the navigation would become a redirect and the opened state would be lost
-function openDayClosingFromQuery() {
-  if (route.query.dayClosing === undefined) return
-  closing.value = true
-  navigateTo({ query: {} }, { replace: true })
-}
-onMounted(openDayClosingFromQuery)
-watch(() => route.query.dayClosing, openDayClosingFromQuery)
 </script>
 
 <template>
@@ -168,15 +145,6 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
       </div>
     </DayTimeline>
 
-    <QuickInput :date="date">
-      <Button variant="outline" class="h-11" @click="copyYesterday">
-        <Copy /> Wie gestern
-      </Button>
-      <Button class="h-11" @click="closing = true">
-        <ClipboardCheck /> Tagesabschluss
-      </Button>
-    </QuickInput>
-
     <!-- Cards below the timeline: todos, tasks in progress, follow-ups -->
     <div class="@container">
       <section class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] items-start gap-6">
@@ -192,6 +160,5 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
     <BlockDialog v-model:open="blockDialog" :block="editedBlock" :draft="draft" />
     <TemplateDialog v-model:open="templateDialog" :template="templateDraft" />
     <CalendarConflictsDialog v-model:open="calendarConflictsDialog" :conflicts="calendarConflicts" />
-    <DayClosingSheet v-model:open="closing" :date="date" :blocks="blocks" :target="target" />
   </div>
 </template>

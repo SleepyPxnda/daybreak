@@ -6,14 +6,13 @@ import { toast } from 'vue-sonner'
 import type { Settings } from '#shared/utils/settings'
 import { FEDERAL_STATES } from '#shared/utils/settings'
 import type { TemplateForm } from '~/components/TemplateDialog.vue'
+import AccountSelect from '~/components/AccountSelect.vue'
 import TimeInput from '~/components/TimeInput.vue'
 
 useHead({ title: 'Einstellungen · daybreak' })
 
 const { data: settings } = await useSettings()
 const { data: templates } = await useFetch('/api/templates', { key: 'templates', default: () => [] })
-const { data: accounts } = useAccounts()
-const activeAccounts = computed(() => accounts.value.filter(a => a.status === 'active'))
 
 // Form state (hours instead of minutes where more readable)
 const form = reactive({
@@ -220,13 +219,15 @@ const archiveOpen = ref(false)
               <div class="grid gap-1">
                 <Label class="text-xs font-normal text-muted-foreground">Bundesland (Feiertage)</Label>
                 <Select v-model="form.federalState">
-                  <SelectTrigger class="w-24 rounded-md data-[size=default]:h-9" aria-label="Bundesland">
+                  <SelectTrigger class="w-24" aria-label="Bundesland">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem v-for="b in FEDERAL_STATES" :key="b" :value="b">
-                      {{ b }}
-                    </SelectItem>
+                  <SelectContent position="popper" align="start">
+                    <SelectGroup>
+                      <SelectItem v-for="b in FEDERAL_STATES" :key="b" :value="b">
+                        {{ b }}
+                      </SelectItem>
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
               </div>
@@ -365,16 +366,7 @@ const archiveOpen = ref(false)
             </div>
             <div class="grid gap-1">
               <Label class="text-xs font-normal text-muted-foreground">Konto für Termine</Label>
-              <Select :model-value="calendarAccountId ? String(calendarAccountId) : undefined" @update:model-value="v => calendarAccountId = v ? Number(v) : null">
-                <SelectTrigger class="w-48 rounded-md data-[size=default]:h-9" aria-label="Konto für Termine">
-                  <SelectValue placeholder="Konto wählen" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="account in activeAccounts" :key="account.id" :value="String(account.id)">
-                    {{ account.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <AccountSelect v-model="calendarAccountId" class="w-48" aria-label="Konto für Termine" />
             </div>
             <Button size="sm" variant="outline" :disabled="!settings?.calendarUrlSet" @click="calendarRefresh">
               Jetzt abrufen

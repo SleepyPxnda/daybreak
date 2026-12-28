@@ -62,7 +62,7 @@ export function useBookingNotifications() {
     notification.onclick = () => {
       window.focus()
       notification.close()
-      navigateTo(bookingNotification.kind === 'end_of_day' ? { path: '/', query: { dayClosing: '1' } } : '/')
+      navigateTo('/')
     }
   }
 
