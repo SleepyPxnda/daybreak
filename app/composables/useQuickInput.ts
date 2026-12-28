@@ -14,8 +14,7 @@ function dayText(date: string): string {
 }
 
 /**
- * Quick input: parsing, preview and execution - shared by the line on the today page
- * and the Ctrl+K command palette.
+ * Quick input: parsing, preview and execution for the Ctrl+K command palette.
  * @param date Day used when the input has no date (the displayed day)
  */
 export function useQuickInput(date: MaybeRefOrGetter<string>) {
@@ -43,18 +42,6 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     if (assignment.type === 'newTask') return `neue Aufgabe „${assignment.title}“ in ${accountName(assignment.accountId)}`
     const task = tasks.value.find(entry => entry.id === assignment.taskId)
     return task ? `${task.key ? `${task.key} ` : ''}${task.title} (${accountName(task.accountId)})` : '?'
-  }
-
-  function accountColor(accountId: number): string | null {
-    return accounts.value.find(k => k.id === accountId)?.color ?? null
-  }
-
-  /** Display data for one candidate in the ambiguous-match popover (color dot, task key, title) */
-  function candidateLabel(assignment: QuickInputAssignment): { color: string | null, key: string | null, title: string } {
-    if (assignment.type === 'account') return { color: accountColor(assignment.accountId), key: null, title: accountName(assignment.accountId) }
-    if (assignment.type === 'newTask') return { color: accountColor(assignment.accountId), key: null, title: `neue Aufgabe „${assignment.title}“ in ${accountName(assignment.accountId)}` }
-    const task = tasks.value.find(entry => entry.id === assignment.taskId)
-    return { color: task ? accountColor(task.accountId) : null, key: task?.key ?? null, title: task?.title ?? '?' }
   }
 
   function blockPreview(b: QuickInputBlock): string {
@@ -162,5 +149,5 @@ export function useQuickInput(date: MaybeRefOrGetter<string>) {
     }
   }
 
-  return { text, result, preview, assignmentText, candidateLabel, running, run }
+  return { text, result, preview, assignmentText, running, run }
 }

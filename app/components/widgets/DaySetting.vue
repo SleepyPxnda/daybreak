@@ -69,10 +69,12 @@ async function save() {
             <SelectTrigger class="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="t in TYPES" :key="t.value" :value="t.value">
-                {{ t.label }}
-              </SelectItem>
+            <SelectContent position="popper" align="start">
+              <SelectGroup>
+                <SelectItem v-for="t in TYPES" :key="t.value" :value="t.value">
+                  {{ t.label }}
+                </SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
           <p v-if="holiday || !isWorkday" class="text-xs text-muted-foreground">

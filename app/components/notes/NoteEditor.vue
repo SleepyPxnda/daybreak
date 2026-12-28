@@ -234,9 +234,7 @@ async function remove() {
     <div class="flex min-w-0 flex-wrap items-center gap-2">
       <Select :model-value="form.kind ?? undefined" @update:model-value="form.kind = $event as NoteKind">
         <SelectTrigger
-          size="sm"
           aria-label="Art"
-          class="data-[size=sm]:h-9 rounded-md"
           :class="form.kind ? noteKindLook(form.kind).text : ''"
         >
           <SelectValue placeholder="Art" class="!flex items-center gap-1.5">
@@ -247,11 +245,13 @@ async function remove() {
             <span v-else class="text-muted-foreground">Art</span>
           </SelectValue>
         </SelectTrigger>
-        <SelectContent position="popper">
-          <SelectItem v-for="entry in NOTE_KINDS" :key="entry.kind" :value="entry.kind">
-            <component :is="noteKindLook(entry.kind).icon" class="size-4" :class="noteKindLook(entry.kind).text" aria-hidden="true" />
-            {{ entry.singular }}
-          </SelectItem>
+        <SelectContent position="popper" align="start">
+          <SelectGroup>
+            <SelectItem v-for="entry in NOTE_KINDS" :key="entry.kind" :value="entry.kind">
+              <component :is="noteKindLook(entry.kind).icon" class="size-4" :class="noteKindLook(entry.kind).text" aria-hidden="true" />
+              {{ entry.singular }}
+            </SelectItem>
+          </SelectGroup>
         </SelectContent>
       </Select>
 

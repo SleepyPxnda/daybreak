@@ -38,10 +38,10 @@ async function add() {
       :maxlength="TODO_TEXT_MAX_LENGTH"
       placeholder="Neues Todo … (bis fr)"
       aria-label="Neues Todo"
-      class="h-8 min-w-40 flex-1"
+      class="h-9 min-w-40 flex-1"
     />
     <slot />
-    <Button type="submit" variant="outline" size="sm" class="h-8 shrink-0">
+    <Button type="submit" variant="outline" class="h-9 shrink-0">
       <Plus /> Hinzufügen
     </Button>
   </form>

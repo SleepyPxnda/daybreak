@@ -120,14 +120,16 @@ function dateText(iso: string) {
               <span v-else class="text-muted-foreground">Art</span>
             </SelectValue>
           </SelectTrigger>
-          <SelectContent position="popper">
-            <SelectItem :value="ALL_VALUE">
-              Alle
-            </SelectItem>
-            <SelectItem v-for="entry in NOTE_KINDS" :key="entry.kind" :value="entry.kind">
-              <component :is="noteKindLook(entry.kind).icon" class="size-4" :class="noteKindLook(entry.kind).text" aria-hidden="true" />
-              {{ entry.title }}
-            </SelectItem>
+          <SelectContent position="popper" align="start">
+            <SelectGroup>
+              <SelectItem :value="ALL_VALUE">
+                Alle
+              </SelectItem>
+              <SelectItem v-for="entry in NOTE_KINDS" :key="entry.kind" :value="entry.kind">
+                <component :is="noteKindLook(entry.kind).icon" class="size-4" :class="noteKindLook(entry.kind).text" aria-hidden="true" />
+                {{ entry.title }}
+              </SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
 
@@ -146,15 +148,17 @@ function dateText(iso: string) {
               <span v-else class="text-muted-foreground">Konto</span>
             </SelectValue>
           </SelectTrigger>
-          <SelectContent position="popper" class="max-w-[min(20rem,calc(100vw-2rem))]">
-            <SelectItem :value="ALL_VALUE">
-              Alle
-            </SelectItem>
-            <SelectItem v-for="entry in offeredAccounts" :key="entry.id" :value="String(entry.id)" :title="entry.name" class="*:[span]:last:min-w-0 *:[span]:last:gap-2">
-              <span class="size-2 shrink-0 rounded-full" :class="accountColorClasses(entry.color).dot" />
-              <span class="fade-end min-w-0 flex-1">{{ entry.name }}</span>
-              <span v-if="entry.status !== 'active'" class="shrink-0 text-xs text-muted-foreground">archiviert</span>
-            </SelectItem>
+          <SelectContent position="popper" align="start" class="max-w-[min(20rem,calc(100vw-2rem))]">
+            <SelectGroup>
+              <SelectItem :value="ALL_VALUE">
+                Alle
+              </SelectItem>
+              <SelectItem v-for="entry in offeredAccounts" :key="entry.id" :value="String(entry.id)" :title="entry.name" class="*:[span]:last:min-w-0 *:[span]:last:gap-2">
+                <span class="size-2 shrink-0 rounded-full" :class="accountColorClasses(entry.color).dot" />
+                <span class="fade-end min-w-0 flex-1">{{ entry.name }}</span>
+                <span v-if="entry.status !== 'active'" class="shrink-0 text-xs text-muted-foreground">archiviert</span>
+              </SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
 

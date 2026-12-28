@@ -29,7 +29,7 @@ More commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm d
 
 | Page | URL |
 |---|---|
-| Heute | `/` (`?date=YYYY-MM-DD`, `?dayClosing=1`) |
+| Heute | `/` (`?date=YYYY-MM-DD`) |
 | Woche | `/week` (`?week=<date>`) |
 | Übersicht | `/overview` (`?mode=week\|month\|custom\|month-closing`, `?date`, `?from`, `?to`) |
 | Kalender | `/calendar` (`?year`) |

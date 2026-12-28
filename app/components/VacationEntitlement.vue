@@ -93,16 +93,18 @@ const hasCarryoverEntitlement = computed(() => vacation.value?.entitlements.some
           <SelectTrigger class="w-full" :aria-invalid="isRejected(p.id, 'kind')">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="base">
-              Grund
-            </SelectItem>
-            <SelectItem value="extra">
-              Zusatz
-            </SelectItem>
-            <SelectItem value="carryover">
-              Rest
-            </SelectItem>
+          <SelectContent position="popper" align="start">
+            <SelectGroup>
+              <SelectItem value="base">
+                Grund
+              </SelectItem>
+              <SelectItem value="extra">
+                Zusatz
+              </SelectItem>
+              <SelectItem value="carryover">
+                Rest
+              </SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
         <Input

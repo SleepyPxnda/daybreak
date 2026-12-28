@@ -96,19 +96,21 @@ async function save() {
               <SelectTrigger class="w-40">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1">
-                  jede Woche
-                </SelectItem>
-                <SelectItem value="2">
-                  jede 2. Woche
-                </SelectItem>
-                <SelectItem value="3">
-                  jede 3. Woche
-                </SelectItem>
-                <SelectItem value="4">
-                  jede 4. Woche
-                </SelectItem>
+              <SelectContent position="popper" align="start">
+                <SelectGroup>
+                  <SelectItem value="1">
+                    jede Woche
+                  </SelectItem>
+                  <SelectItem value="2">
+                    jede 2. Woche
+                  </SelectItem>
+                  <SelectItem value="3">
+                    jede 3. Woche
+                  </SelectItem>
+                  <SelectItem value="4">
+                    jede 4. Woche
+                  </SelectItem>
+                </SelectGroup>
               </SelectContent>
             </Select>
           </div>

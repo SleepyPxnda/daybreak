@@ -28,7 +28,7 @@ const selection = computed(() => {
 <template>
   <Select v-model="value">
     <!-- contain-inline-size: long task titles must not widen the dialog, they fade out instead -->
-    <SelectTrigger class="w-full min-w-0 rounded-md data-[size=default]:h-9" :title="selection?.task?.title">
+    <SelectTrigger class="w-full min-w-0" :title="selection?.task?.title">
       <SelectValue :placeholder="placeholder" class="min-w-0 flex-1 contain-inline-size !flex items-center gap-2">
         <template v-if="selection">
           <template v-if="selection.task">
@@ -43,7 +43,7 @@ const selection = computed(() => {
         </template>
       </SelectValue>
     </SelectTrigger>
-    <SelectContent class="max-w-[min(36rem,calc(100vw-2rem))]">
+    <SelectContent position="popper" align="start" class="max-w-[min(36rem,calc(100vw-2rem))]">
       <SelectGroup v-for="g in groups" :key="g.account.id">
         <SelectLabel class="flex items-center gap-2">
           <span class="size-2.5 rounded-full" :class="accountColorClasses(g.account.color).dot" />
