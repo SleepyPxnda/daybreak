@@ -6,8 +6,10 @@ import type { TodoRow } from '~/composables/useTodos'
 import TaskGroupHeader from '~/components/todos/TaskGroupHeader.vue'
 import TodoAddField from '~/components/todos/TodoAddField.vue'
 import TodoCheckbox from '~/components/todos/TodoCheckbox.vue'
+import EntryLine from '~/components/entries/EntryLine.vue'
+import type { EntryView } from '#shared/utils/entries'
 
-const props = defineProps<{ plan: DailyPlanRow[], openTaskTodos: DailyOpenTodosGroup<TodoRow>[], todos: TodoRow[] }>()
+const props = defineProps<{ entries: EntryView[], plan: DailyPlanRow[], openTaskTodos: DailyOpenTodosGroup<TodoRow>[], todos: TodoRow[] }>()
 
 const todayDate = useToday()
 
@@ -32,6 +34,14 @@ function reminderText(todoItem: TodoRow): string {
     </CardHeader>
     <CardContent class="grid grid-cols-1 gap-0 px-0">
       <div class="px-4 pt-1.5 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        Einträge
+      </div>
+      <p v-if="!entries.length" class="border-t px-4 py-2 text-sm text-muted-foreground">
+        Noch keine Einträge.
+      </p>
+      <EntryLine v-for="entry in entries" :key="entry.id" :entry="entry" class="border-t px-4 py-1.5" />
+
+      <div class="border-t px-4 pt-1.5 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
         Plan
       </div>
       <p v-if="!plan.length" class="border-t px-4 py-2 text-sm text-muted-foreground">

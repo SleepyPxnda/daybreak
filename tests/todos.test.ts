@@ -101,6 +101,17 @@ describe('groupTodosForToday', () => {
     ])
   })
 
+  it('also lists an unplanned task a todo was just added to, without affecting other unplanned tasks', () => {
+    const result = groupTodosForToday({
+      today,
+      currentTaskId: null,
+      addedToTaskIds: [4],
+      blocks: [],
+      todos: [todo(1, 4), todo(2, 5)],
+    })
+    expect(result.groups.map(group => [group.taskId, ids(group.todos)])).toEqual([[4, [1]]])
+  })
+
   it('shows the current task without todos, but no other empty task', () => {
     const result = groupTodosForToday({ today, currentTaskId: 1, blocks: [work(540, 1), work(600, 2)], todos: [] })
     expect(result.groups).toEqual([{ taskId: 1, current: true, todos: [], moreCount: 0 }])

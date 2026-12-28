@@ -27,6 +27,10 @@ export const TODO_LIST_KEYS = ['todos-open', 'todos-done', 'daily']
 
 export const TODO_KEYS = [...TODO_LIST_KEYS, 'task-todos', 'task-detail', 'task-timeline', 'tasks', 'account-tasks', 'tasks-in-progress']
 
+export function useAddedTodoTaskIds() {
+  return useState<number[]>('added-todo-task-ids', () => [])
+}
+
 export function todoBodyFromInput(input: QuickInputTodo, taskId: number | null = input.taskId ?? null) {
   return {
     kind: input.todoKind,

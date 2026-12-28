@@ -1,3 +1,4 @@
+import type { EntryCategory } from './entries'
 import type { TargetSettings, DayEntry, DayType } from './target'
 import { dayInfo } from './target'
 import type { IsoDate } from './time'
@@ -38,8 +39,9 @@ export interface DailyYesterdayTodoBasis {
   comment: string | null
 }
 
-export interface DailyYesterdayLogEntryBasis {
-  taskId: number
+export interface DailyYesterdayEntryBasis {
+  taskId: number | null
+  category: EntryCategory | null
   text: string
   createdAt: string
 }
@@ -58,12 +60,9 @@ export interface DailyAccountBasis {
   color: string
 }
 
-export interface DailyYesterdayItem {
-  kind: 'todo' | 'logEntry'
-  time: string
-  text: string
-  comment?: string | null
-}
+export type DailyYesterdayItem
+  = | { kind: 'todo', time: string, text: string, comment: string | null }
+    | { kind: 'entry', time: string, text: string, category: EntryCategory | null }
 
 export interface DailyYesterdayRow {
   kind: 'task' | 'account' | 'loose'
@@ -79,7 +78,7 @@ export interface BuildYesterdayInput {
   date: IsoDate
   blocks: DailyYesterdayBlockBasis[]
   todos: DailyYesterdayTodoBasis[]
-  logEntries: DailyYesterdayLogEntryBasis[]
+  entries: DailyYesterdayEntryBasis[]
   closedTasks: DailyTaskBasis[]
   tasks: DailyTaskBasis[]
   accounts: DailyAccountBasis[]
@@ -96,7 +95,7 @@ interface YesterdayRowBuild {
 /**
  * "Gestern": one row per task (or per account for a work block booked directly on it) with any
  * activity that day, ordered by the first activity (block start or timestamp); within a row, done
- * todos and log entries in time order. Done todos without a task form a last row. `toDay` maps a timestamp to its Berlin calendar day.
+ * todos and entries in time order. Done todos and entries without a task form a last row. `toDay` maps a timestamp to its Berlin calendar day.
  */
 export function buildYesterday(input: BuildYesterdayInput, toDay: (timestamp: string) => IsoDate): DailyYesterdayRow[] {
   const rows = new Map<string, YesterdayRowBuild>()
@@ -127,10 +126,11 @@ export function buildYesterday(input: BuildYesterdayInput, toDay: (timestamp: st
     else ensure('task', todo.taskId, isoToBerlinMinutes(todo.doneAt)).items.push(item)
   }
 
-  for (const entry of input.logEntries) {
+  for (const entry of input.entries) {
     if (toDay(entry.createdAt) !== input.date) continue
-    const row = ensure('task', entry.taskId, isoToBerlinMinutes(entry.createdAt))
-    row.items.push({ kind: 'logEntry', time: entry.createdAt, text: entry.text })
+    const item: DailyYesterdayItem = { kind: 'entry', time: entry.createdAt, text: entry.text, category: entry.category }
+    if (entry.taskId === null) looseItems.push(item)
+    else ensure('task', entry.taskId, isoToBerlinMinutes(entry.createdAt)).items.push(item)
   }
 
   for (const task of input.closedTasks) {
@@ -227,12 +227,6 @@ export function openTodoGroups<T extends TodoBasis & { taskId: number | null }>(
 export function dueTodos<T extends TodoBasis & { taskId?: number | null }>(todos: T[], today: IsoDate, groupedTaskIds: number[] = []): T[] {
   return sortTodos(todos.filter(t => t.doneAt === null && isDue(t, today)
     && !(t.kind === 'reminder' && t.taskId != null && groupedTaskIds.includes(t.taskId))), today)
-}
-
-/** '2026-12-21' -> 'Daily 21.12.' */
-export function dailyNoteTitle(date: IsoDate): string {
-  const [, month, day] = date.split('-')
-  return `Daily ${Number(day)}.${Number(month)}.`
 }
 
 export function upcomingDays(today: IsoDate, settings: TargetSettings, count = 7): IsoDate[] {

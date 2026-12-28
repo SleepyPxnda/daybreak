@@ -9,6 +9,7 @@ import CalendarConflictsDialog from '~/components/timeline/CalendarConflictsDial
 import QuickInput from '~/components/quick-input/QuickInput.vue'
 import DaySetting from '~/components/widgets/DaySetting.vue'
 import WorkLocationToggle from '~/components/widgets/WorkLocationToggle.vue'
+import EntriesCard from '~/components/entries/EntriesCard.vue'
 import TasksInProgress from '~/components/widgets/TasksInProgress.vue'
 import TodoCard from '~/components/widgets/TodoCard.vue'
 import WaitingForCard from '~/components/widgets/WaitingForCard.vue'
@@ -180,6 +181,7 @@ watch(() => route.query.dayClosing, openDayClosingFromQuery)
     <div class="@container">
       <section class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] items-start gap-6">
         <TodoCard class="@[544px]:col-span-2" />
+        <EntriesCard :date="date" class="@[544px]:col-span-2" />
         <TasksInProgress :date="date" />
         <WaitingForCard />
         <PinnedNotes />

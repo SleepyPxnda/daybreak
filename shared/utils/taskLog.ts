@@ -1,30 +1,18 @@
 import { z } from 'zod'
 import type { BlockBasis } from './blocks'
 import { actualMinutes } from './blocks'
+import type { EntryCategory } from './entries'
 import type { IsoDate } from './time'
-
-export const TASK_LOG_TEXT_MAX_LENGTH = 280
-
-export const taskLogTextSchema = z.string().trim().min(1).max(TASK_LOG_TEXT_MAX_LENGTH)
 
 export const pastTimestampSchema = z.iso.datetime().refine(
   value => new Date(value).getTime() <= Date.now(),
   'Zeitpunkt darf nicht in der Zukunft liegen',
 )
 
-export const taskLogCreateSchema = z.object({
-  text: taskLogTextSchema,
-  /** ISO timestamp, not in the future - only used to restore an undone entry at its original time */
-  createdAt: pastTimestampSchema.optional(),
-})
-
-export const taskLogPatchSchema = z.object({
-  text: taskLogTextSchema,
-})
-
 export interface TaskLogEntryBasis {
   id: number
   text: string
+  category: EntryCategory | null
   createdAt: string
 }
 
@@ -48,7 +36,7 @@ export interface TaskLogTaskBasis {
 }
 
 export type TaskTimelineItem
-  = | { kind: 'logEntry', id: number, time: string, text: string }
+  = | { kind: 'entry', id: number, time: string, text: string, category: EntryCategory | null }
     | { kind: 'todoDone', id: number, time: string, text: string, comment: string | null }
     | { kind: 'note', id: number, time: string, noteId: number, title: string }
     | { kind: 'taskCreated', time: string }
@@ -61,7 +49,7 @@ export interface TaskTimelineDay {
 }
 
 export interface BuildTaskTimelineInput {
-  logEntries: TaskLogEntryBasis[]
+  entries: TaskLogEntryBasis[]
   todos: TaskLogTodoBasis[]
   notes: TaskLogNoteBasis[]
   task: TaskLogTaskBasis
@@ -69,13 +57,13 @@ export interface BuildTaskTimelineInput {
 }
 
 /**
- * Task timeline: own log entries, done todos, linked notes, creation/close - grouped by calendar day
+ * Task timeline: own entries, done todos, linked notes, creation/close - grouped by calendar day
  * (newest first) with the booked minutes per day. `toDay` maps an ISO timestamp to its calendar day,
  * injected so tests are deterministic.
  */
 export function buildTaskTimeline(input: BuildTaskTimelineInput, toDay: (timestamp: string) => IsoDate): TaskTimelineDay[] {
   const items: TaskTimelineItem[] = [
-    ...input.logEntries.map(entry => ({ kind: 'logEntry' as const, id: entry.id, time: entry.createdAt, text: entry.text })),
+    ...input.entries.map(entry => ({ kind: 'entry' as const, id: entry.id, time: entry.createdAt, text: entry.text, category: entry.category })),
     ...input.todos
       .filter((todo): todo is TaskLogTodoBasis & { doneAt: string } => todo.doneAt !== null)
       .map(todo => ({ kind: 'todoDone' as const, id: todo.id, time: todo.doneAt, text: todo.text, comment: todo.comment })),

@@ -59,6 +59,8 @@
     --color-warning-subtle: var(--warning-subtle);
     --color-info: var(--info);
     --color-info-subtle: var(--info-subtle);
+    --color-learned: var(--learned);
+    --color-learned-subtle: var(--learned-subtle);
     --color-success-subtle: var(--success-subtle);
     --color-error-subtle: var(--error-subtle);
     /* Layers: surface (background) -> raised (card/sidebar) -> overlay (popover) */
@@ -121,6 +123,8 @@
     --warning-subtle: #272010;
     --info: #79b0f5;
     --info-subtle: #121e2e;
+    --learned: #a28cf2;
+    --learned-subtle: #1d1a30;
 
     /* Charts: accent first, then neutral steps */
     --chart-1: #e8a042;

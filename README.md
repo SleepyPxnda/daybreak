@@ -21,17 +21,18 @@ Daybreak replaces slips of paper, Excel timesheets and the three note apps you w
 
 ## Features
 
-- **Daily** (`/daily`): a stand-up dashboard with what was done on the last working day (done todos and log entries), today's plan with open todos grouped by task (tick them or add one with the "Todo" button) and other due todos and waiting-for items, a "Kommende Tage" strip with the next 7 working days (holidays, absences, number of meetings, due items; click a day for its meetings), the next vacation and an autosaving daily note that is also kept as a meeting note.
+- **Daily** (`/daily`): a stand-up dashboard with what was done on the last working day (done todos and entries), today's entries and plan with open todos grouped by task (tick them or add one with the "Todo" button) and other due todos and waiting-for items, a "Kommende Tage" strip with the next 7 working days (holidays, absences, number of meetings, due items; click a day for its meetings) and the next vacation.
 - **Today** (`/`): day timeline on a 15-minute grid: drag, plan, book and split blocks; "Wie gestern" (copy yesterday) and day closing. A "Todos" card shows the open todos of the current task, of the other tasks planned today and the loose ones; add, assign, tick and drag them onto the timeline there.
+- **Entries** (`/`): short lines about the day in the "Einträge" card, with an optional category (Problem, Gelernt, Info, Meeting) and task; the fifth choice "Todo" saves a todo instead. `Ctrl+K` finds them. Quick input: `ng Index fehlte` (learned), `np GB-114 Cache läuft voll` (problem), also `ni` and `nm`.
 - **Quick input** (`Ctrl+K` / `⌘K`): book, plan, create todos, search and navigate with short commands, e.g. `2h GB-114 Review`, `9:00-10:30 mtg`, `plan 3h KP-57 morgen`, `t GB-114 Review nachreichen`, `tl Steuer machen`; the preview sits in a fixed line, so nothing below jumps while typing.
-- **Accounts & tasks** (`/accounts`): account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time, their own todos with an optional comment per done todo, shown as progress (`<done>/<total>`) in the task list, and a "Verlauf" card with the full history (own log entries, done todos, linked notes, created/closed), newest first and grouped by day. Quick input: `l <text>` for a log entry, `s <text>` for a todo on the current task.
+- **Accounts & tasks** (`/accounts`): account → task → blocks; blocks can also go directly onto an account (e.g. company meeting). Tasks have a key, an estimate and booked time, their own todos with an optional comment per done todo, shown as progress (`<done>/<total>`) in the task list, and a "Verlauf" card with the full history (entries, done todos, linked notes, created/closed), newest first and grouped by day. Quick input: `l <text>` for an entry on the current task, `s <text>` for a todo on the current task.
 - **Templates**: recurring appointments (daily, jour fixe …) with weekdays, interval and exceptions.
 - **Hours balance**: target/actual/balance per day, month and in total, including holidays (federal state selectable) and a history chart.
 - **Overview** (`/overview`): booked time by account → task → day for a week, a month or a custom range; month closing for transferring into the company tool, optionally in decimal hours.
 - **Calendar & vacation** (`/calendar`): year calendar for vacation, half days, sick days, flex days and blockers; vacation account with entitlement, carryover and a notice before the next vacation.
 - **Week** (`/week`): timelines of all weekdays one below the other, planning by drag and drop, day and week totals with balance.
 - **Todos & waiting for** (`/todos`): loose todos split into near-term (`t …`) and long-term (`tl …`), and a list "An Aufgaben" with the todos of all tasks. A long-term todo moves up to near-term 7 days before its due date. Waiting-for items keep a follow-up date; everything can be linked to tasks or accounts.
-- **Notes** (`/notes`): plain-text notes in three kinds (meeting, problem, info) with kind filter, tags, search and pinned notes on the "Heute" (today) page; each task page groups its linked notes by kind. Quick input: `np GB-114 Cache läuft voll`.
+- **Notes** (`/notes`): plain-text notes in three kinds (meeting, problem, info) with kind filter, tags, search and pinned notes on the "Heute" (today) page; each task page groups its linked notes by kind. Quick input: `n <title>`.
 - **Calendar sync** (`/settings`): paste the ICS link of a published calendar (e.g. Outlook → "Kalender veröffentlichen"). Meetings of the next 14 days show up as planned blocks on the 15-minute grid and follow the event when it moves or is cancelled; booked blocks and past days are never touched. Unmatched meetings go to a default account; reassigning one applies to its whole series. Meetings that would overlap an existing block are listed instead of dropped. Read-only: nothing is written back.
 - **Statistics** (`/statistics`): work location share (Homeoffice/Büro) and hours per day by location, typical start and end of the day, hours per weekday and account shares month by month.
 - **Work location**: one-click Homeoffice/Büro toggle per day on "Heute" and `/week`, with month totals in the month closing.
@@ -39,7 +40,7 @@ Daybreak replaces slips of paper, Excel timesheets and the three note apps you w
 
 Just one dark, warm theme.
 
-![Daily: last working day, today, the coming days and the daily note](docs/screenshots/daily.jpg)
+![Daily: last working day, today and the coming days](docs/screenshots/daily.jpg)
 
 | Week | Overview |
 |---|---|

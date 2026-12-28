@@ -134,6 +134,27 @@
       "when": 1798305789345,
       "tag": "0018_drop_task_step",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1798393728104,
+      "tag": "0019_add_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798393728669,
+      "tag": "0020_copy_log_entries_to_entries",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1798393782158,
+      "tag": "0021_drop_task_log_entry",
+      "breakpoints": true
     }
   ]
 }
