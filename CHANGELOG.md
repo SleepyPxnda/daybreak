@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.13.0 · 2026-12-28
+
 - "Heute" is slimmer: the quick input line, "Wie gestern" and the day closing (including "Plan übernehmen" and the `/?dayClosing=1` link) are gone. Quick input stays in `Ctrl+K`, and a planned block is still booked with a right click. The end-of-day notification is now titled "Feierabend" and opens "Heute".
 - Select fields look and open the same everywhere: the list opens below the field with even padding, and choosing a task or an account uses the same select with account colour and task key on every page.
 
