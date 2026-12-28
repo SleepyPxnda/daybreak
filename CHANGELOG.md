@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.12.0 · 2026-12-28
+
 - New day entries: a short line with a time, an optional category (Problem, Gelernt, Info, Meeting) and an optional task, written in the "Einträge" card on "Heute" or with `nm`/`np`/`ni`/`ng` (these no longer create notes), shown on "Daily" and in the task history, and found by `Ctrl+K`. They replace the task log and the "Daily-Notiz" field; daily notes written so far stay under "Notizen". A database migration turns every log entry into an entry, so make a backup before updating.
 - Task steps and "Merker" are now one kind of entry, "Todos": "Heute" has a single "Todos" card grouped by task with an add field and task select, `t`/`tl` accept a task key, the task page, `/todos` and "Daily" work on the same todos, and each task's add field sits at the top. A database migration turns every existing step into a todo, so make a backup before updating.
 
