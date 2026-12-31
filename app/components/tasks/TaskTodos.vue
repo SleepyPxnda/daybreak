@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { format } from 'date-fns'
 import { GripVertical, MoreHorizontal, Trash2 } from '@lucide/vue'
-import { toast } from 'vue-sonner'
 import { TODO_TEXT_MAX_LENGTH, isDue } from '#shared/utils/todos'
 import type { TodoRow } from '~/composables/useTodos'
 import TodoAddField from '~/components/todos/TodoAddField.vue'
@@ -102,33 +101,6 @@ async function saveEdit(todo: TodoRow) {
   editing.value = null
 }
 
-async function remove(todo: TodoRow) {
-  const order = list.value.map(t => t.id)
-  const ok = await runAction(() => api(`/api/todos/${todo.id}`, { method: 'DELETE' }), TODO_KEYS)
-  if (!ok) return
-  toast.success('Todo gelöscht', {
-    action: {
-      label: 'Rückgängig',
-      onClick: () => runAction(async () => {
-        const created = await api<TodoRow>('/api/todos', {
-          method: 'POST',
-          body: {
-            kind: todo.kind,
-            horizon: todo.horizon,
-            text: todo.text,
-            comment: todo.comment,
-            dueDate: todo.dueDate,
-            taskId: todo.taskId,
-            createdAt: todo.createdAt,
-            ...(todo.doneAt === null ? {} : { doneAt: todo.doneAt }),
-          },
-        })
-        await api('/api/todos/reorder', { method: 'POST', body: { ids: order.map(id => (id === todo.id ? created.id : id)) } })
-      }, TODO_KEYS),
-    },
-  })
-}
-
 const doneAtText = (todo: TodoRow) => format(new Date(todo.doneAt!), 'd.M. HH:mm')
 </script>
 
@@ -213,7 +185,7 @@ const doneAtText = (todo: TodoRow) => format(new Date(todo.doneAt!), 'd.M. HH:mm
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem variant="destructive" @click="remove(todo)">
+            <DropdownMenuItem variant="destructive" @click="removeTodo(todo)">
               <Trash2 /> Löschen
             </DropdownMenuItem>
           </DropdownMenuContent>

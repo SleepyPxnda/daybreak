@@ -1,3 +1,4 @@
+import { toast } from 'vue-sonner'
 import type { TimelineBlock, CalendarConflict } from '~/utils/timeline'
 
 /** useFetch keys that are reloaded after every block change. */
@@ -20,4 +21,16 @@ export function useDay(date: Ref<string>) {
     info: computed(() => dayResponse.data.value?.[0]),
     balance: balanceResponse.data,
   }
+}
+
+export async function removeBlock(id: number): Promise<boolean> {
+  const deleted = await runAction(() => api<Record<string, unknown>>(`/api/blocks/${id}`, { method: 'DELETE' }), DAY_KEYS)
+  if (!deleted) return false
+  toast.success('Block gelöscht', {
+    action: {
+      label: 'Rückgängig',
+      onClick: () => runAction(() => api('/api/blocks/restore', { method: 'POST', body: deleted }), DAY_KEYS),
+    },
+  })
+  return true
 }

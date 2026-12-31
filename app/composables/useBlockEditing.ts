@@ -57,7 +57,7 @@ export function useBlockEditing() {
         break
       }
       case 'delete':
-        await runAction(() => api(`/api/blocks/${b.id}`, { method: 'DELETE' }), DAY_KEYS)
+        await removeBlock(b.id)
         break
       case 'edit':
         open(b)

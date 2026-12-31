@@ -10,8 +10,16 @@ const props = defineProps<{ todo: Pick<TodoRow, 'id' | 'kind' | 'taskId' | 'comm
 const popoverOpen = ref(false)
 const withComment = computed(() => props.todo.kind === 'reminder' && props.todo.taskId !== null)
 
-async function patch(body: { done: boolean, comment?: string | null }) {
-  return runAction(() => api(`/api/todos/${props.todo.id}`, { method: 'PATCH', body }), TODO_KEYS)
+async function complete(body: { comment?: string | null } = {}) {
+  const { id, comment: previousComment } = props.todo
+  const saved = await runAction(() => api(`/api/todos/${id}`, { method: 'PATCH', body: { done: true, ...body } }), TODO_KEYS)
+  if (!saved) return
+  toast.success('Erledigt', {
+    action: {
+      label: 'Rückgängig',
+      onClick: () => runAction(() => api(`/api/todos/${id}`, { method: 'PATCH', body: { done: false, comment: previousComment } }), TODO_KEYS),
+    },
+  })
 }
 
 async function tick() {
@@ -19,21 +27,17 @@ async function tick() {
     popoverOpen.value = true
     return
   }
-  const id = props.todo.id
-  if (!await patch({ done: true })) return
-  toast.success('Erledigt', {
-    action: { label: 'Rückgängig', onClick: () => runAction(() => api(`/api/todos/${id}`, { method: 'PATCH', body: { done: false } }), TODO_KEYS) },
-  })
+  await complete()
 }
 
 async function save(comment: string | null) {
   popoverOpen.value = false
-  await patch({ done: true, comment })
+  await complete({ comment })
 }
 
 async function discard() {
   popoverOpen.value = false
-  await patch({ done: true })
+  await complete()
 }
 </script>
 

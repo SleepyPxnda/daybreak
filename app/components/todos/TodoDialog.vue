@@ -48,8 +48,7 @@ async function save() {
 
 async function remove() {
   if (!props.todo) return
-  const ok = await runAction(() => api(`/api/todos/${props.todo!.id}`, { method: 'DELETE' }), TODO_KEYS)
-  if (ok) open.value = false
+  if (await removeTodo(props.todo)) open.value = false
 }
 </script>
 
