@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holidayName, dayInfo } from '../shared/utils/target'
+import { holidayName, dayInfo, targetOverrideFromHours, targetOverrideToHours } from '../shared/utils/target'
 import type { TargetSettings } from '../shared/utils/target'
 
 const E: TargetSettings = { targetPerDayMin: 480, workdays: [1, 2, 3, 4, 5], federalState: 'BW' }
@@ -59,5 +59,24 @@ describe('dayInfo', () => {
   it('respects configured workdays', () => {
     const fourDays = { ...E, workdays: [1, 2, 3, 4] }
     expect(dayInfo('2026-10-02', undefined, fourDays).target).toBe(0) // Friday
+  })
+})
+
+describe('target override in the day dialog', () => {
+  it('keeps every stored override when it is saved unchanged', () => {
+    for (let minutes = 0; minutes <= 1440; minutes += 15) {
+      expect(targetOverrideFromHours(targetOverrideToHours(minutes))).toBe(minutes)
+    }
+  })
+
+  it('keeps a day without override as it is', () => {
+    expect(targetOverrideFromHours(targetOverrideToHours(null))).toBeNull()
+  })
+
+  it('distinguishes a target of zero from a cleared field', () => {
+    expect(targetOverrideToHours(0)).toBe(0)
+    expect(targetOverrideFromHours(0)).toBe(0)
+    expect(targetOverrideFromHours(null)).toBeNull()
+    expect(targetOverrideFromHours(undefined)).toBeNull()
   })
 })

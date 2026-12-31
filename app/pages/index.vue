@@ -94,6 +94,7 @@ function switchDay(days: number) {
         :date="date"
         :type="info.type"
         :target="info.target"
+        :target-override="info.targetOverride"
         :holiday="info.holiday"
         :is-workday="info.isWorkday"
         :note="info.note"

@@ -1,6 +1,6 @@
 import { getHolidays } from 'feiertagejs'
 import type { IsoDate } from './time'
-import { weekday } from './time'
+import { snapToGrid, weekday } from './time'
 
 export type DayType = 'work' | 'vacation' | 'half_vacation' | 'sick' | 'flex_day'
 
@@ -77,4 +77,12 @@ export function dayInfo(date: IsoDate, entry: DayEntry | undefined, settings: Ta
   if (entry?.targetOverride != null) target = entry.targetOverride
 
   return { date, target, isWorkday, holiday, type }
+}
+
+export function targetOverrideToHours(minutes: number | null): number | null {
+  return minutes === null ? null : minutes / 60
+}
+
+export function targetOverrideFromHours(hours: number | null | undefined): number | null {
+  return hours == null ? null : snapToGrid(hours * 60)
 }

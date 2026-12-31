@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the day dialog on "Heute" now shows a stored "Soll abweichend" and keeps it when only the day type or note changes. Before, "Übernehmen" removed it without a message and changed the hours balance; now only clearing the field removes it.
+
 ## v1.13.0 · 2026-12-28
 
 - "Heute" is slimmer: the quick input line, "Wie gestern" and the day closing (including "Plan übernehmen" and the `/?dayClosing=1` link) are gone. Quick input stays in `Ctrl+K`, and a planned block is still booked with a right click. The end-of-day notification is now titled "Feierabend" and opens "Heute".

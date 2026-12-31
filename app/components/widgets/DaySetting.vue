@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
+import { targetOverrideFromHours, targetOverrideToHours } from '#shared/utils/target'
 import type { DayType } from '#shared/utils/target'
 import type { WorkLocation } from '#shared/utils/workLocation'
 
@@ -7,6 +8,7 @@ const props = defineProps<{
   date: string
   type: DayType
   target: number
+  targetOverride: number | null
   holiday?: string
   isWorkday: boolean
   note: string | null
@@ -35,7 +37,7 @@ const dayNote = ref('')
 watch(open, (nowOpen) => {
   if (!nowOpen) return
   selectedType.value = props.type
-  overrideHours.value = undefined
+  overrideHours.value = targetOverrideToHours(props.targetOverride)
   dayNote.value = props.note ?? ''
 })
 
@@ -44,7 +46,7 @@ async function save() {
     method: 'PUT',
     body: {
       type: selectedType.value,
-      targetOverride: overrideHours.value == null ? null : snapToGrid(overrideHours.value * 60),
+      targetOverride: targetOverrideFromHours(overrideHours.value),
       note: dayNote.value || null,
       location: props.location,
     },
