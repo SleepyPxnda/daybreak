@@ -9,7 +9,7 @@ Markdown notes with live preview, tags, search, pinning and a link to a task/acc
 ### Notes (`/notes`)
 - **Left:** search (title and content), tag filter (chips with a count, clicking again removes the filter), list with an excerpt, date, link and tags. Pinned ones come first, then the most recently changed. `+` creates a new note.
 - **Right – editor:** title, tags (separated by comma/space, `#` optional), link to a task or account, markdown text field on the left, **live preview** on the right (stacked on narrow screens).
-- **Autosave:** 0.8 s after the last change, immediately with `Ctrl+S`, when switching to another note and when leaving the page. Status at the top right: "Gespeichert · 14:32", "Ungespeichert", "Speichert …", "Speichern fehlgeschlagen" (saved, unsaved, saving, saving failed).
+- **Autosave:** 0.8 s after the last change, immediately with `Ctrl+S`, when switching to another note and when leaving the page (a failed save there asks first, see [SPEC.md](SPEC.md)). Status at the top right: "Gespeichert · 14:32", "Ungespeichert", "Speichert …", "Speichern fehlgeschlagen" (saved, unsaved, saving, saving failed).
 - **Pin** (pin icon) → appears on "Heute". **Delete** with a confirmation.
 - Direct link to a note: `/notes?id=<id>`, tag filter: `?tag=<tag>`.
 

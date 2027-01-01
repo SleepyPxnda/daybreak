@@ -54,13 +54,21 @@ function formatLastChange(updatedAt: string) {
 
 const isChanged = () => loaded.value && JSON.stringify(payload()) !== savedState
 
-async function save() {
+const SAVE_TIMEOUT_MS = 10_000
+let saveQueue = Promise.resolve()
+
+function save() {
+  saveQueue = saveQueue.then(saveChanges)
+  return saveQueue
+}
+
+async function saveChanges() {
   if (!isChanged()) return
   const id = currentId
   const data = payload()
   const state = JSON.stringify(data)
   status.value = 'saving'
-  const savedNote = await runAction(() => api<Note>(`/api/notes/${id}`, { method: 'PATCH', body: data }), NOTE_KEYS)
+  const savedNote = await runAction(() => api<Note>(`/api/notes/${id}`, { method: 'PATCH', body: data, timeout: SAVE_TIMEOUT_MS }), NOTE_KEYS)
   if (id !== currentId) return // another note was opened in the meantime
   if (savedNote) {
     savedState = state
@@ -112,6 +120,40 @@ watch(() => props.id, async (newId, previousId) => {
 
 onBeforeUnmount(() => {
   save()
+})
+
+const isLeaveQuestionOpen = ref(false)
+let resolveLeaveQuestion: ((isLeaving: boolean) => void) | undefined
+
+function askToLeave() {
+  resolveLeaveQuestion?.(false)
+  isLeaveQuestionOpen.value = true
+  return new Promise<boolean>((resolve) => {
+    resolveLeaveQuestion = resolve
+  })
+}
+
+function answerLeaveQuestion(isLeaving: boolean) {
+  isLeaveQuestionOpen.value = false
+  resolveLeaveQuestion?.(isLeaving)
+  resolveLeaveQuestion = undefined
+}
+
+async function saveBeforeLeaving() {
+  while (isChanged()) {
+    await save()
+    if (status.value !== 'error') continue
+    if (!await askToLeave()) return false
+    savedState = JSON.stringify(payload())
+  }
+  return true
+}
+
+onBeforeRouteLeave(saveBeforeLeaving)
+onBeforeRouteUpdate(to => Number(to.query.id) === props.id || saveBeforeLeaving())
+
+useEventListener('beforeunload', (event: BeforeUnloadEvent) => {
+  if (isChanged()) event.preventDefault()
 })
 
 // Ctrl+S saves immediately
@@ -341,6 +383,21 @@ async function remove() {
           <AlertDialogAction variant="destructive" @click="remove">
             Löschen
           </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <AlertDialog :open="isLeaveQuestionOpen" @update:open="answerLeaveQuestion(false)">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Nicht gespeichert – trotzdem verlassen?</AlertDialogTitle>
+          <AlertDialogDescription>Die letzten Änderungen an „{{ form.title.trim() || 'Ohne Titel' }}“ gehen dabei verloren.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Hier bleiben</AlertDialogCancel>
+          <Button variant="destructive" @click="answerLeaveQuestion(true)">
+            Trotzdem verlassen
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
