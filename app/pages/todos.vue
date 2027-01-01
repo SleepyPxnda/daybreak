@@ -68,10 +68,6 @@ function kindTitle(t: TodoRow): string {
 async function reopen(id: number) {
   await runAction(() => api(`/api/todos/${id}`, { method: 'PATCH', body: { done: false } }), TODO_KEYS)
 }
-
-async function remove(id: number) {
-  await runAction(() => api(`/api/todos/${id}`, { method: 'DELETE' }), TODO_KEYS)
-}
 </script>
 
 <template>
@@ -160,7 +156,7 @@ async function remove(id: number) {
           <Button variant="ghost" size="sm" class="h-7 text-xs" title="Wieder öffnen" @click="reopen(t.id)">
             Wiederherstellen
           </Button>
-          <Button size="icon" variant="ghost" class="size-7" aria-label="Löschen" title="Löschen" @click="remove(t.id)">
+          <Button size="icon" variant="ghost" class="size-7" aria-label="Löschen" title="Löschen" @click="removeTodo(t)">
             <Trash2 />
           </Button>
         </div>

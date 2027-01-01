@@ -1,3 +1,4 @@
+import { toast } from 'vue-sonner'
 import type { QuickInputTodo } from '#shared/utils/quickInput'
 import type { TodoHorizon, TodoKind } from '#shared/utils/todos'
 import { effectiveHorizon } from '#shared/utils/todos'
@@ -54,4 +55,16 @@ export function useOpenTodos() {
     today(),
   ))
   return { ...response, byKind, byHorizon }
+}
+
+export async function removeTodo(todo: Pick<TodoRow, 'id' | 'kind'>): Promise<boolean> {
+  const deleted = await runAction(() => api<Record<string, unknown>>(`/api/todos/${todo.id}`, { method: 'DELETE' }), TODO_KEYS)
+  if (!deleted) return false
+  toast.success(todo.kind === 'reminder' ? 'Todo gelöscht' : 'Eintrag gelöscht', {
+    action: {
+      label: 'Rückgängig',
+      onClick: () => runAction(() => api('/api/todos', { method: 'POST', body: deleted }), TODO_KEYS),
+    },
+  })
+  return true
 }

@@ -19,7 +19,8 @@ export const todoFields = z.object({
 })
 
 export const todoCreateSchema = todoFields.partial().required({ kind: true, text: true }).extend({
-  doneAt: pastTimestampSchema.optional(),
+  doneAt: pastTimestampSchema.nullish(),
+  sortOrder: z.number().int().optional(),
   createdAt: pastTimestampSchema.optional(),
 })
 

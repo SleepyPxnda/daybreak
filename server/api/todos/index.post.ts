@@ -12,6 +12,6 @@ export default defineEventHandler(async (event) => {
 
   // New entries go to the end of their list
   const [{ max } = { max: null }] = await db.select({ max: sql<number | null>`max(${todo.sortOrder})` }).from(todo).where(eq(todo.kind, data.kind))
-  const [created] = await db.insert(todo).values({ ...data, sortOrder: (max ?? -1) + 1 }).returning()
+  const [created] = await db.insert(todo).values({ ...data, sortOrder: data.sortOrder ?? (max ?? -1) + 1 }).returning()
   return created!
 })

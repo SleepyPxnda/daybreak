@@ -74,8 +74,7 @@ async function save() {
 
 async function remove() {
   if (!props.block) return
-  const ok = await runAction(() => api(`/api/blocks/${props.block!.id}`, { method: 'DELETE' }), DAY_KEYS)
-  if (ok) open.value = false
+  if (await removeBlock(props.block.id)) open.value = false
 }
 </script>
 
