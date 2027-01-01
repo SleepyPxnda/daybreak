@@ -25,7 +25,7 @@ Accounts & tasks, timeline, quick input for time, hours balance, recurring block
   | move the view | scroll horizontally, `Shift`+mouse wheel, drag with the middle mouse button |
   | schedule a task | drag from "Aufgaben in Arbeit" (tasks in progress) onto the timeline → 1-hour block |
 
-  Everything snaps to the 15-minute grid. Overlaps are marked red while dragging and are not saved. Planned blocks are hatched, breaks gray; the now line shows the current time.
+  Everything snaps to the 15-minute grid. Overlaps are marked red while dragging and are not saved. Planned blocks are hatched with a dashed border, their text keeps full contrast (at least 4.5:1); breaks are gray; a block shows its time only when it fits completely (it is always in the tooltip); the now line shows the current time.
 - Below that the progress "Gebucht x / Soll" (booked x / target) with "geplant" (planned).
 - **Cards below the timeline:** tasks in progress (as well as reminders and waiting-for from phase 2 and pinned notes from phase 3).
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockTitle, scaleStep, shiftView, zoomView } from '../app/utils/timeline'
+import { blockTitle, compactBlockTitle, scaleStep, shiftView, zoomView } from '../app/utils/timeline'
 
 describe('blockTitle', () => {
   const basis = { kind: 'work' as const, taskKey: null, taskTitle: null, accountName: 'Firmenmeeting', templateName: null, calendarKey: null, note: null }
@@ -14,6 +14,22 @@ describe('blockTitle', () => {
   it('calendar blocks show the event title, other blocks never show their note as title', () => {
     expect(blockTitle({ ...basis, calendarKey: 'uid', note: 'Sprint Review' })).toBe('Sprint Review')
     expect(blockTitle({ ...basis, note: 'Notiz' })).toBe('Firmenmeeting')
+  })
+})
+
+describe('compactBlockTitle', () => {
+  const basis = { kind: 'work' as const, taskKey: 'P-1', taskTitle: 'Login', accountName: 'Projekt', templateName: null, calendarKey: null, note: null }
+
+  it('shortens a task to its key and keeps the title without a key', () => {
+    expect(compactBlockTitle(basis)).toBe('P-1')
+    expect(compactBlockTitle({ ...basis, taskKey: null })).toBe('Login')
+    expect(compactBlockTitle({ ...basis, taskKey: null, taskTitle: null })).toBe('Projekt')
+  })
+
+  it('keeps the names of breaks, recurring blocks and calendar events', () => {
+    expect(compactBlockTitle({ ...basis, kind: 'break' })).toBe('Pause')
+    expect(compactBlockTitle({ ...basis, templateName: 'Daily' })).toBe('Daily')
+    expect(compactBlockTitle({ ...basis, calendarKey: 'uid', note: 'Sprint Review' })).toBe('Sprint Review')
   })
 })
 

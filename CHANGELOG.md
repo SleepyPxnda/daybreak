@@ -4,6 +4,7 @@
 
 - Deleting a block (menu or dialog) or a todo (archive or dialog) and ticking a todo on a task now show a toast with "Rückgängig". A restored block keeps its time, status, assignment, note and its link to the recurring block or calendar event; if its slot is taken by then, an error shows and nothing is overwritten. A restored todo keeps its done date, comment and position.
 - Fixed: the day dialog on "Heute" now shows a stored "Soll abweichend" and keeps it when only the day type or note changes. Before, "Übernehmen" removed it without a message and changed the hours balance; now only clearing the field removes it.
+- Timeline blocks are easier to read: `/week` shows only the task key (or the title when there is no key) and no time, "Heute" shows the time only when it fits completely, and text in planned blocks is no longer dimmed and their dashed border has the account colour.
 
 ## v1.13.0 · 2026-12-28
 
