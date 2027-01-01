@@ -43,6 +43,10 @@ export function blockTitle(b: Pick<TimelineBlock, 'kind' | 'taskKey' | 'taskTitl
   return b.accountName ?? '–'
 }
 
+export function compactBlockTitle(block: Parameters<typeof blockTitle>[0]): string {
+  return blockTitle({ ...block, taskKey: null, taskTitle: block.taskKey ?? block.taskTitle })
+}
+
 /** MIME types for drag & drop onto the timeline */
 export const DRAG_TASK = 'application/x-daybreak-task'
 export const DRAG_REMINDER = 'application/x-daybreak-reminder'

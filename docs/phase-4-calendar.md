@@ -39,7 +39,7 @@ Year calendar with absences, vacation account with variable entitlement entries,
 
 ### Week (`/week`)
 - Switch the calendar week with `‹ KW 40 ›` (`?week=<date>`), "Diese Woche" (this week) jumps back.
-- **One timeline per day** (compact: no zoom bar, zooming with `Ctrl`+mouse wheel still works). All timeline actions as on "Heute": drag to create, move, drag the edges, right-click menu, click to edit.
+- **One timeline per day** (compact: no zoom bar, zooming with `Ctrl`+mouse wheel still works). All timeline actions as on "Heute": drag to create, move, drag the edges, right-click menu, click to edit. A block shows only its task key, without a key its title (break, recurring block, calendar event, task or account); the time is in the tooltip.
 - Per day: date (link to "Heute" for this day), holiday/day type, booked / target, planned, a hint about templates that were not entered.
 - Header: **week total** booked / target with the difference (±) and planned.
 - Show the **weekend** with a switch; if Sat/Sun have blocks or a target, it is shown automatically.

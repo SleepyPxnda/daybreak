@@ -197,9 +197,9 @@ function isDroppable(e: DragEvent) {
 // --- Appearance --------------------------------------------------------
 function blockCssClasses(b: TimelineBlock) {
   return cn(
+    props.compact ? 'px-1' : 'px-2',
     b.kind === 'break' ? 'bg-muted text-muted-foreground ring-1 ring-inset ring-border' : accountColorClasses(b.accountColor).surface,
-    // Planned: dashed border (instead of ring) + hatching
-    b.status === 'planned' && 'hatched border border-dashed ring-0',
+    b.status === 'planned' && ['hatched border border-dashed ring-0', props.compact ? 'px-[3px]' : 'px-[7px]'],
     drag.value && 'block' in drag.value && drag.value.block.id === b.id && 'opacity-30',
   )
 }
@@ -207,7 +207,7 @@ function blockCssClasses(b: TimelineBlock) {
 /** Border color of dashed (planned) blocks in the account color, otherwise line color */
 function blockStyle(b: TimelineBlock) {
   if (b.status !== 'planned') return position(b)
-  const color = b.kind === 'break' || !b.accountColor ? 'var(--color-border)' : `color-mix(in oklch, var(--color-account-${b.accountColor}) 55%, transparent)`
+  const color = b.kind === 'break' || !b.accountColor ? 'var(--border)' : `color-mix(in oklch, var(--account-${b.accountColor}) 55%, transparent)`
   return { ...position(b), borderColor: color }
 }
 
@@ -277,8 +277,8 @@ function position(range: TimeRange) {
         <ContextMenu v-for="b in visibleBlocks" :key="b.id">
           <ContextMenuTrigger as-child>
             <div
-              class="absolute flex cursor-grab flex-col justify-center overflow-hidden rounded-[6px] px-2 active:cursor-grabbing"
-              :class="[compact ? 'inset-y-1.5' : 'inset-y-2', blockCssClasses(b)]"
+              class="absolute flex cursor-grab flex-col justify-center overflow-hidden rounded-[6px] active:cursor-grabbing"
+              :class="[compact ? 'inset-y-1.5' : '@container inset-y-2', blockCssClasses(b)]"
               :style="blockStyle(b)"
               :title="`${blockTitle(b)}${b.templateName || b.calendarKey ? ` (${b.taskTitle ?? b.accountName})` : ''} · ${formatTime(b.start)}–${formatTime(b.end)}${b.note && !b.calendarKey ? ` · ${b.note}` : ''}`"
               @pointerdown="blockPointerDown($event, b)"
@@ -287,9 +287,9 @@ function position(range: TimeRange) {
               <span class="absolute inset-y-0 left-0 w-2 cursor-ew-resize" />
               <span class="flex min-w-0 items-center gap-1">
                 <CalendarDays v-if="b.calendarKey" class="size-3 shrink-0 opacity-70" />
-                <span class="truncate text-xs leading-4 font-semibold">{{ blockTitle(b) }}</span>
+                <span class="truncate text-xs leading-4 font-semibold">{{ compact ? compactBlockTitle(b) : blockTitle(b) }}</span>
               </span>
-              <span class="truncate font-mono text-[11px] leading-4 text-muted-foreground">{{ formatTime(b.start) }}–{{ formatTime(b.end) }}</span>
+              <span v-if="!compact" class="hidden font-mono text-[11px] leading-4 whitespace-nowrap text-muted-foreground @min-[74px]:block">{{ formatTime(b.start) }}–{{ formatTime(b.end) }}</span>
               <span class="absolute inset-y-0 right-0 w-2 cursor-ew-resize" />
             </div>
           </ContextMenuTrigger>
